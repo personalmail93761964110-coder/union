@@ -490,8 +490,9 @@
 
                 <div class="rule">(Rule 9, 10)</div>
 
-                <div class="cert">
-                    <span class="bangla" style="font-weight: bold;">জন্ম নিবন্ধন সনদ</span> /
+                <div class="cert" style="white-space: nowrap; text-align: center;">
+                    <span class="bangla" style="font-weight: bold;">জন্ম নিবন্ধন সনদ</span>
+                    /
                     <span>Birth Registration Certificate</span>
                 </div>
 
