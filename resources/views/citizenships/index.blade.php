@@ -1,88 +1,74 @@
 @extends('layouts.admin')
 
-@section('title', 'Citizenship records')
-@section('page-title', 'Citizenship records')
+@section('title', 'Citizenship Records')
+@section('page-title', 'নাগরিকত্ব সনদের তালিকা')
 
 @section('content')
-<div class="card">
 
+<div class="card">
     <div class="card-header">
-        <h3 class="card-title">Registered citizenship certificates</h3>
+        <h3 class="card-title">
+            <i class="fas fa-id-card text-primary mr-1"></i>
+            নিবন্ধিত নাগরিকত্ব সনদ
+        </h3>
 
         <a href="{{ route('citizenships.create') }}" class="btn btn-primary btn-sm float-right">
-
-            <i class="fas fa-plus mr-1"></i>
-            Register citizenship
-
+            <i class="fas fa-plus mr-1"></i> নতুন আবেদন
         </a>
     </div>
 
     <div class="card-body">
 
-        {{-- Success Message --}}
-        @if (session('success'))
+        @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show">
             {{ session('success') }}
-
             <button type="button" class="close" data-dismiss="alert">
                 <span>&times;</span>
             </button>
         </div>
         @endif
 
-        {{-- Search --}}
         <form method="GET" action="{{ route('citizenships.index') }}" class="form-inline mb-3">
+            <label for="search" class="sr-only">Search</label>
 
-            <label for="search" class="sr-only">
-                Search citizenship records
-            </label>
-
-            <input id="search" name="search" value="{{ $search }}" class="form-control form-control-sm mr-2"
-                placeholder="Name, certificate no., NID, or mobile">
+            <input id="search" name="search" value="{{ request('search') }}" class="form-control form-control-sm mr-2"
+                placeholder="নাম, সনদ নম্বর অথবা NID দিয়ে খুঁজুন">
 
             <button type="submit" class="btn btn-secondary btn-sm">
-                <i class="fas fa-search mr-1"></i>
-                Search
+                <i class="fas fa-search mr-1"></i> Search
             </button>
 
-            @if ($search !== '')
+            @if(request('search'))
             <a href="{{ route('citizenships.index') }}" class="btn btn-link btn-sm">
                 Clear
             </a>
             @endif
-
         </form>
 
-
-        {{-- Citizenship Records Table --}}
         <div class="table-responsive">
-
             <table class="table table-bordered table-hover">
-
                 <thead>
                     <tr>
-                        <th>Applicant</th>
-                        <th>Certificate no.</th>
-                        <th>Date of birth</th>
-                        <th>Father / Mother</th>
-                        <th>Mobile</th>
-                        <th>Registration date</th>
-                        <th>Registered by</th>
-                        <th>Actions</th>
+                        <th>ক্রমিক</th>
+                        <th>আবেদনকারী</th>
+                        <th>সনদ নম্বর</th>
+                        <th>জন্ম তারিখ</th>
+                        <th>পিতা / মাতা</th>
+                        <th>মোবাইল</th>
+                        <th>ইস্যুর তারিখ</th>
+                        <th>কার্যক্রম</th>
                     </tr>
                 </thead>
 
                 <tbody>
-
-                    @forelse ($citizenships as $citizenship)
-
+                    @forelse($citizenships as $citizenship)
                     <tr>
+                        <td>{{ $citizenships->firstItem() + $loop->index }}</td>
 
-                        {{-- Applicant --}}
                         <td>
                             {{ $citizenship->applicant_name }}
 
-                            @if ($citizenship->applicant_name_bengali)
+                            @if($citizenship->applicant_name_bengali)
                             <br>
                             <span class="text-muted">
                                 {{ $citizenship->applicant_name_bengali }}
@@ -90,100 +76,68 @@
                             @endif
                         </td>
 
-
-                        {{-- Certificate Number --}}
                         <td>
-                            <strong>
-                                {{ $citizenship->certificate_no ?? '—' }}
-                            </strong>
+                            {{ $citizenship->certificate_no ?? '—' }}
                         </td>
 
-
-                        {{-- Date of Birth --}}
                         <td>
-                            {{ $citizenship->dob?->format('d M Y') ?? '—' }}
+                            {{ $citizenship->dob
+                                ? \Illuminate\Support\Carbon::parse($citizenship->dob)->format('d M Y')
+                                : '—' }}
                         </td>
 
-
-                        {{-- Father / Mother --}}
                         <td>
-                            {{ $citizenship->father_name }}
-
+                            {{ $citizenship->father_name ?? '—' }}
                             <br>
-
                             <span class="text-muted">
-                                {{ $citizenship->mother_name }}
+                                {{ $citizenship->mother_name ?? '—' }}
                             </span>
                         </td>
 
+                        <td>{{ $citizenship->mobile ?? '—' }}</td>
 
-                        {{-- Mobile --}}
                         <td>
-                            {{ $citizenship->mobile ?? '—' }}
+                            {{ $citizenship->issuance_date
+                                ? \Illuminate\Support\Carbon::parse($citizenship->issuance_date)->format('d M Y')
+                                : '—' }}
                         </td>
 
-
-                        {{-- Registration Date --}}
                         <td>
-                            {{ $citizenship->issuance_date?->format('d M Y') ?? '—' }}
-                        </td>
+                            <div class="d-flex flex-wrap" style="gap:5px;">
 
-
-                        {{-- Registered By --}}
-                        <td>
-                            {{ $citizenship->registrar->name ?? '—' }}
-                        </td>
-
-
-                        {{-- Actions --}}
-                        <td>
-                            <div class="d-flex gap-2">
-
-                                {{-- Print --}}
                                 <a href="{{ route('citizenships.certificate', $citizenship) }}" target="_blank"
-                                    class="btn btn-sm btn-primary">
+                                    rel="noopener" class="btn btn-outline-primary btn-sm">
                                     <i class="fas fa-print"></i> Print
                                 </a>
 
-                                {{-- Download PDF --}}
                                 <a href="{{ route('citizenships.download', $citizenship) }}"
-                                    class="btn btn-sm btn-success">
+                                    class="btn btn-outline-success btn-sm">
                                     <i class="fas fa-download"></i> Download
                                 </a>
 
-                                {{-- Update --}}
-                                <a href="{{ route('citizenships.edit', $citizenship) }}" class="btn btn-sm btn-warning">
+                                <a href="{{ route('citizenships.edit', $citizenship) }}"
+                                    class="btn btn-outline-warning btn-sm">
                                     <i class="fas fa-edit"></i> Update
                                 </a>
 
                             </div>
                         </td>
-
                     </tr>
 
                     @empty
-
                     <tr>
                         <td colspan="8" class="text-center text-muted py-4">
-
-                            No matching citizenship records found.
-
+                            কোনো নাগরিকত্ব সনদ পাওয়া যায়নি।
                         </td>
                     </tr>
-
                     @endforelse
-
                 </tbody>
-
             </table>
-
         </div>
 
-
-        {{-- Pagination --}}
-        {{ $citizenships->links() }}
+        {{ $citizenships->appends(request()->query())->links() }}
 
     </div>
-
 </div>
+
 @endsection

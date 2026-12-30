@@ -9,11 +9,17 @@ use Illuminate\View\View;
 
 class AuthController extends Controller
 {
+    /**
+     * Show login page.
+     */
     public function create(): View
     {
         return view('auth.login');
     }
 
+    /**
+     * Authenticate administrator.
+     */
     public function store(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
@@ -21,17 +27,27 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (!Auth::attempt(
+            $credentials,
+            $request->boolean('remember')
+        )) {
             return back()
-                ->withErrors(['email' => 'The provided credentials do not match our records.'])
+                ->withErrors([
+                    'email' => 'আপনার ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।'
+                ])
                 ->onlyInput('email');
         }
 
+        // Regenerate session after successful login
         $request->session()->regenerate();
 
+        // Redirect to admin dashboard
         return redirect()->intended(route('dashboard'));
     }
 
+    /**
+     * Logout administrator.
+     */
     public function destroy(Request $request): RedirectResponse
     {
         Auth::logout();
@@ -39,6 +55,7 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return redirect()->route('login')
+            ->with('success', 'আপনি সফলভাবে লগআউট করেছেন।');
     }
 }

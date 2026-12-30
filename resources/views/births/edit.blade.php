@@ -8,9 +8,11 @@
 @php
 $oldWard = old('ward', $birth->ward);
 
-$wardIsStandard = $wards->contains(
-fn ($item) => (string) $item->ward_number === (string) $oldWard
-);
+$wardIsStandard = $wards->contains(function ($item) use ($oldWard) {
+return (string) $item->ward_number === (string) $oldWard;
+});
+
+$wardIsManual = filled($oldWard) && !$wardIsStandard;
 @endphp
 
 <style>
@@ -89,7 +91,11 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
     padding: 15px 0 25px;
 }
 
-@media(max-width: 576px) {
+.birth-form .ward-actions {
+    margin-top: 7px;
+}
+
+@media(max-width:576px) {
     .birth-form .card-body {
         padding: 15px;
     }
@@ -107,6 +113,7 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
 <div class="birth-form">
 
     <form method="POST" action="{{ route('births.update', $birth->id) }}" id="birthForm">
+
         @csrf
         @method('PUT')
 
@@ -127,6 +134,7 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
 
         {{-- 1. Child Details --}}
         <div class="card card-primary">
+
             <div class="card-header">
                 <h3 class="card-title">
                     <span class="section-number">1</span>
@@ -135,6 +143,7 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
             </div>
 
             <div class="card-body">
+
                 <p class="section-note">
                     Edit the child's personal information.
                 </p>
@@ -148,8 +157,7 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
 
                         <input type="text" id="child_name" name="child_name"
                             value="{{ old('child_name', $birth->child_name) }}"
-                            class="form-control @error('child_name') is-invalid @enderror" maxlength="100" required
-                            autocomplete="off">
+                            class="form-control @error('child_name') is-invalid @enderror" maxlength="100" required>
 
                         @error('child_name')
                         <div class="invalid-feedback">{{ $message }}</div>
@@ -189,6 +197,7 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
 
                         <select id="gender" name="gender" class="form-control @error('gender') is-invalid @enderror"
                             required>
+
                             <option value="">Select Gender</option>
 
                             @foreach (['Male', 'Female'] as $gender)
@@ -196,6 +205,7 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
                                 {{ $gender }}
                             </option>
                             @endforeach
+
                         </select>
 
                         @error('gender')
@@ -222,6 +232,7 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
 
         {{-- 2. Parent Details --}}
         <div class="card card-info">
+
             <div class="card-header">
                 <h3 class="card-title">
                     <span class="section-number">2</span>
@@ -230,93 +241,53 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
             </div>
 
             <div class="card-body">
+
                 <p class="section-note">
                     Edit the mother's and father's information.
                 </p>
 
                 <div class="form-row">
 
+                    @foreach ([
+                    'mother_name' => "Mother's Full Name",
+                    'mother_name_bengali' => "Mother's Name in Bengali",
+                    'mother_nationality' => "Mother's Nationality",
+                    'father_name' => "Father's Full Name",
+                    'father_name_bengali' => "Father's Name in Bengali",
+                    'father_nationality' => "Father's Nationality",
+                    ] as $field => $label)
+
+                    @php
+                    $requiredField = in_array($field, [
+                    'mother_name',
+                    'mother_nationality',
+                    'father_name',
+                    'father_nationality',
+                    ]);
+                    @endphp
+
                     <div class="form-group col-md-6">
-                        <label for="mother_name">
-                            Mother's Full Name <span class="required">*</span>
+
+                        <label for="{{ $field }}">
+                            {{ $label }}
+
+                            @if($requiredField)
+                            <span class="required">*</span>
+                            @endif
                         </label>
 
-                        <input type="text" id="mother_name" name="mother_name"
-                            value="{{ old('mother_name', $birth->mother_name) }}"
-                            class="form-control @error('mother_name') is-invalid @enderror" maxlength="100" required>
+                        <input type="text" id="{{ $field }}" name="{{ $field }}"
+                            value="{{ old($field, $birth->{$field}) }}"
+                            class="form-control @error($field) is-invalid @enderror" maxlength="100"
+                            @required($requiredField)>
 
-                        @error('mother_name')
+                        @error($field)
                         <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
+
                     </div>
 
-                    <div class="form-group col-md-6">
-                        <label for="mother_name_bengali">Mother's Name in Bengali</label>
-
-                        <input type="text" id="mother_name_bengali" name="mother_name_bengali"
-                            value="{{ old('mother_name_bengali', $birth->mother_name_bengali) }}"
-                            class="form-control @error('mother_name_bengali') is-invalid @enderror" maxlength="100">
-
-                        @error('mother_name_bengali')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <div class="form-group col-md-6">
-                        <label for="mother_nationality">
-                            Mother's Nationality <span class="required">*</span>
-                        </label>
-
-                        <input type="text" id="mother_nationality" name="mother_nationality"
-                            value="{{ old('mother_nationality', $birth->mother_nationality) }}"
-                            class="form-control @error('mother_nationality') is-invalid @enderror" maxlength="100"
-                            required>
-
-                        @error('mother_nationality')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <div class="form-group col-md-6">
-                        <label for="father_name">
-                            Father's Full Name <span class="required">*</span>
-                        </label>
-
-                        <input type="text" id="father_name" name="father_name"
-                            value="{{ old('father_name', $birth->father_name) }}"
-                            class="form-control @error('father_name') is-invalid @enderror" maxlength="100" required>
-
-                        @error('father_name')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <div class="form-group col-md-6">
-                        <label for="father_name_bengali">Father's Name in Bengali</label>
-
-                        <input type="text" id="father_name_bengali" name="father_name_bengali"
-                            value="{{ old('father_name_bengali', $birth->father_name_bengali) }}"
-                            class="form-control @error('father_name_bengali') is-invalid @enderror" maxlength="100">
-
-                        @error('father_name_bengali')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-
-                    <div class="form-group col-md-6">
-                        <label for="father_nationality">
-                            Father's Nationality <span class="required">*</span>
-                        </label>
-
-                        <input type="text" id="father_nationality" name="father_nationality"
-                            value="{{ old('father_nationality', $birth->father_nationality) }}"
-                            class="form-control @error('father_nationality') is-invalid @enderror" maxlength="100"
-                            required>
-
-                        @error('father_nationality')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
+                    @endforeach
 
                 </div>
             </div>
@@ -324,6 +295,7 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
 
         {{-- 3. Location Details --}}
         <div class="card card-success">
+
             <div class="card-header">
                 <h3 class="card-title">
                     <span class="section-number">3</span>
@@ -332,12 +304,15 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
             </div>
 
             <div class="card-body">
+
                 <p class="section-note">
-                    Select the administrative location in order: Division, District, Upazila and Union.
+                    Select the administrative location in order:
+                    Division, District, Upazila and Union.
                 </p>
 
                 <div class="form-row">
 
+                    {{-- Division --}}
                     <div class="form-group col-md-3">
                         <label for="division_code">
                             Division <span class="required">*</span>
@@ -345,14 +320,16 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
 
                         <select id="division_code" name="division_code"
                             class="form-control @error('division_code') is-invalid @enderror" required>
+
                             <option value="">Select Division</option>
 
-                            @foreach ($divisions as $division)
-                            <option value="{{ $division->id }}" @selected((string) old('division_code', $birth->
-                                division_code) === (string) $division->id)>
-                                {{ $division->name }} - {{ $division->name_bn }}
+                            @foreach($divisions as $item)
+                            <option value="{{ $item->id }}" @selected((string) old('division_code', $birth->
+                                division_code) === (string) $item->id)>
+                                {{ $item->name }} - {{ $item->name_bn }}
                             </option>
                             @endforeach
+
                         </select>
 
                         @error('division_code')
@@ -360,22 +337,24 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
                         @enderror
                     </div>
 
+                    {{-- District --}}
                     <div class="form-group col-md-3">
                         <label for="district_code">
                             District <span class="required">*</span>
                         </label>
 
                         <select id="district_code" name="district_code"
-                            class="form-control @error('district_code') is-invalid @enderror" required
-                            data-selected="{{ old('district_code', $birth->district_code) }}">
+                            class="form-control @error('district_code') is-invalid @enderror" required>
+
                             <option value="">Select District</option>
 
-                            @foreach ($districts as $district)
-                            <option value="{{ $district->id }}" @selected((string) old('district_code', $birth->
-                                district_code) === (string) $district->id)>
-                                {{ $district->name }} - {{ $district->name_bn }}
+                            @foreach($districts as $item)
+                            <option value="{{ $item->id }}" @selected((string) old('district_code', $birth->
+                                district_code) === (string) $item->id)>
+                                {{ $item->name }} - {{ $item->name_bn }}
                             </option>
                             @endforeach
+
                         </select>
 
                         @error('district_code')
@@ -383,22 +362,24 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
                         @enderror
                     </div>
 
+                    {{-- Upazila --}}
                     <div class="form-group col-md-3">
                         <label for="upazila_code">
                             Upazila <span class="required">*</span>
                         </label>
 
                         <select id="upazila_code" name="upazila_code"
-                            class="form-control @error('upazila_code') is-invalid @enderror" required
-                            data-selected="{{ old('upazila_code', $birth->upazila_code) }}">
+                            class="form-control @error('upazila_code') is-invalid @enderror" required>
+
                             <option value="">Select Upazila</option>
 
-                            @foreach ($upazilas as $upazila)
-                            <option value="{{ $upazila->id }}" @selected((string) old('upazila_code', $birth->
-                                upazila_code) === (string) $upazila->id)>
-                                {{ $upazila->name }} - {{ $upazila->name_bn }}
+                            @foreach($upazilas as $item)
+                            <option value="{{ $item->id }}" @selected((string) old('upazila_code', $birth->upazila_code)
+                                === (string) $item->id)>
+                                {{ $item->name }} - {{ $item->name_bn }}
                             </option>
                             @endforeach
+
                         </select>
 
                         @error('upazila_code')
@@ -406,22 +387,24 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
                         @enderror
                     </div>
 
+                    {{-- Union --}}
                     <div class="form-group col-md-3">
                         <label for="union_code">
                             Union <span class="required">*</span>
                         </label>
 
                         <select id="union_code" name="union_code"
-                            class="form-control @error('union_code') is-invalid @enderror" required
-                            data-selected="{{ old('union_code', $birth->union_code) }}">
+                            class="form-control @error('union_code') is-invalid @enderror" required>
+
                             <option value="">Select Union</option>
 
-                            @foreach ($unions as $union)
-                            <option value="{{ $union->id }}" @selected((string) old('union_code', $birth->union_code)
-                                === (string) $union->id)>
-                                {{ $union->name }} - {{ $union->name_bn }}
+                            @foreach($unions as $item)
+                            <option value="{{ $item->id }}" @selected((string) old('union_code', $birth->union_code) ===
+                                (string) $item->id)>
+                                {{ $item->name }} - {{ $item->name_bn }}
                             </option>
                             @endforeach
+
                         </select>
 
                         @error('union_code')
@@ -429,6 +412,7 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
                         @enderror
                     </div>
 
+                    {{-- Village --}}
                     <div class="form-group col-md-4">
                         <label for="village">
                             Village <span class="required">*</span>
@@ -442,6 +426,7 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
                         @enderror
                     </div>
 
+                    {{-- Village Bengali --}}
                     <div class="form-group col-md-4">
                         <label for="village_bengali">Village in Bengali</label>
 
@@ -454,6 +439,7 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
                         @enderror
                     </div>
 
+                    {{-- Sector --}}
                     <div class="form-group col-md-4">
                         <label for="sector">
                             Sector <span class="required">*</span>
@@ -469,38 +455,50 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
 
                     {{-- Ward --}}
                     <div class="form-group col-md-4">
+
                         <label for="ward_select">Ward</label>
 
-                        <select id="ward_select" class="form-control @error('ward') is-invalid @enderror" @if ($oldWard
-                            && !$wardIsStandard) hidden @endif>
+                        <select id="ward_select" name="ward" class="form-control @error('ward') is-invalid @enderror"
+                            @if($wardIsManual) hidden disabled @endif>
+
                             <option value="">Select Ward</option>
 
-                            @foreach ($wards as $item)
+                            @foreach($wards as $item)
                             <option value="{{ $item->ward_number }}" @selected($wardIsStandard && (string)
                                 $oldWard===(string) $item->ward_number)>
                                 Ward {{ $item->ward_number }}
-                                @if ($item->ward_number_bn > 0)
+                                @if(!empty($item->ward_number_bn))
                                 - {{ $item->ward_number_bn }}
                                 @endif
                             </option>
                             @endforeach
 
                             <option value="manual">Other / Manual Input</option>
+
                         </select>
 
-                        <input type="text" id="ward_manual" name="ward" value="{{ $wardIsStandard ? '' : $oldWard }}"
+                        <input type="text" id="ward_manual" value="{{ $wardIsManual ? $oldWard : '' }}"
                             class="form-control @error('ward') is-invalid @enderror" maxlength="50"
-                            placeholder="Enter Ward manually" @if (!$oldWard || $wardIsStandard) hidden disabled @endif>
+                            placeholder="Enter Ward manually" @if(!$wardIsManual) hidden disabled @endif>
 
                         @error('ward')
                         <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
 
+                        <div class="ward-actions">
+                            <button type="button" id="wardBackButton" class="btn btn-sm btn-outline-secondary"
+                                @if(!$wardIsManual) hidden @endif>
+                                Choose Ward 1–9
+                            </button>
+                        </div>
+
                         <small class="text-muted">
-                            Select Ward 1–9 or choose Other / Manual Input.
+                            Select a standard ward or choose Other / Manual Input.
                         </small>
+
                     </div>
 
+                    {{-- Address --}}
                     <div class="form-group col-md-8">
                         <label for="address">Permanent Address</label>
 
@@ -512,8 +510,11 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
                         @enderror
                     </div>
 
+                    {{-- Bengali Address --}}
                     <div class="form-group col-md-6">
-                        <label for="address_bengali">Permanent Address in Bengali</label>
+                        <label for="address_bengali">
+                            Permanent Address in Bengali
+                        </label>
 
                         <input type="text" id="address_bengali" name="address_bengali"
                             value="{{ old('address_bengali', $birth->address_bengali) }}"
@@ -524,6 +525,7 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
                         @enderror
                     </div>
 
+                    {{-- Hospital --}}
                     <div class="form-group col-md-6">
                         <label for="hospital_name">Hospital / Place of Birth</label>
 
@@ -542,6 +544,7 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
 
         {{-- 4. Registration Information --}}
         <div class="card card-warning">
+
             <div class="card-header">
                 <h3 class="card-title">
                     <span class="section-number">4</span>
@@ -550,6 +553,7 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
             </div>
 
             <div class="card-body">
+
                 <div class="form-row">
 
                     <div class="form-group col-md-6">
@@ -583,30 +587,40 @@ fn ($item) => (string) $item->ward_number === (string) $oldWard
 
                 <div class="alert alert-info mb-0">
                     <i class="fas fa-info-circle mr-1"></i>
+
                     Birth Registration Number:
                     <strong>{{ $birth->birth_reg_no }}</strong>
+
                     <br>
+
                     <small>
-                        The existing registration number, serial number and verification token will remain unchanged.
+                        Existing registration number, serial number and verification token
+                        will remain unchanged.
                     </small>
                 </div>
+
             </div>
         </div>
 
         {{-- Form Actions --}}
         <div class="form-actions">
+
             <a href="{{ route('births.index') }}" class="btn btn-default">
                 <i class="fas fa-times mr-1"></i>
                 Cancel
             </a>
 
             <button type="submit" class="btn btn-primary" id="saveBirthButton">
+
                 <i class="fas fa-save mr-1"></i>
                 Update Birth Record
+
             </button>
+
         </div>
 
     </form>
+
 </div>
 
 <script>
@@ -617,6 +631,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const upazila = document.getElementById('upazila_code');
     const union = document.getElementById('union_code');
 
+    /*
+     * Reset a location dropdown.
+     */
     function resetSelect(select, placeholder) {
         select.innerHTML = '';
 
@@ -627,7 +644,11 @@ document.addEventListener('DOMContentLoaded', function() {
         select.appendChild(option);
     }
 
-    async function loadLocations(url, select, placeholder, selectedValue = '') {
+    /*
+     * Load dependent location data.
+     */
+    async function loadLocations(url, select, placeholder) {
+
         resetSelect(select, 'Loading...');
 
         try {
@@ -650,11 +671,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 const option = document.createElement('option');
 
                 option.value = item.id;
-                option.textContent = item.name + ' - ' + (item.name_bn || '');
-
-                if (String(item.id) === String(selectedValue)) {
-                    option.selected = true;
-                }
+                option.textContent =
+                    item.name + ' - ' + (item.name_bn || '');
 
                 select.appendChild(option);
             });
@@ -665,110 +683,129 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // Location dropdown changes
+    /*
+     * Division change.
+     */
     division.addEventListener('change', async function() {
+
         resetSelect(district, 'Select District');
         resetSelect(upazila, 'Select Upazila');
         resetSelect(union, 'Select Union');
 
         if (this.value) {
             await loadLocations(
-                '/locations/districts/' + this.value,
+                '/locations/districts/' + encodeURIComponent(this.value),
                 district,
                 'Select District'
             );
         }
     });
 
+    /*
+     * District change.
+     */
     district.addEventListener('change', async function() {
+
         resetSelect(upazila, 'Select Upazila');
         resetSelect(union, 'Select Union');
 
         if (this.value) {
             await loadLocations(
-                '/locations/upazilas/' + this.value,
+                '/locations/upazilas/' + encodeURIComponent(this.value),
                 upazila,
                 'Select Upazila'
             );
         }
     });
 
+    /*
+     * Upazila change.
+     */
     upazila.addEventListener('change', async function() {
+
         resetSelect(union, 'Select Union');
 
         if (this.value) {
             await loadLocations(
-                '/locations/unions/' + this.value,
+                '/locations/unions/' + encodeURIComponent(this.value),
                 union,
                 'Select Union'
             );
         }
     });
 
-    // Ward dropdown / manual input
+    /*
+     * Ward dropdown and manual input.
+     */
     const wardSelect = document.getElementById('ward_select');
     const wardManual = document.getElementById('ward_manual');
+    const wardBackButton = document.getElementById('wardBackButton');
 
     function showManualWard() {
+
         wardSelect.hidden = true;
         wardSelect.disabled = true;
+        wardSelect.removeAttribute('name');
 
         wardManual.hidden = false;
         wardManual.disabled = false;
+        wardManual.name = 'ward';
+
+        wardBackButton.hidden = false;
+
         wardManual.focus();
     }
 
     function showWardDropdown() {
-        wardSelect.hidden = false;
-        wardSelect.disabled = false;
 
         wardManual.hidden = true;
         wardManual.disabled = true;
-        wardManual.value = '';
-    }
+        wardManual.removeAttribute('name');
 
-    if (wardManual.value.trim() !== '') {
-        showManualWard();
-    } else {
-        wardManual.disabled = true;
+        wardSelect.hidden = false;
+        wardSelect.disabled = false;
+        wardSelect.name = 'ward';
+
+        wardSelect.value = '';
+
+        wardBackButton.hidden = true;
     }
 
     wardSelect.addEventListener('change', function() {
+
         if (this.value === 'manual') {
             wardManual.value = '';
             showManualWard();
         }
     });
 
-    const wardBackButton = document.createElement('button');
-
-    wardBackButton.type = 'button';
-    wardBackButton.className = 'btn btn-sm btn-outline-secondary mt-2';
-    wardBackButton.textContent = 'Choose Ward 1–9';
-    wardBackButton.hidden = wardManual.hidden;
-
-    wardManual.insertAdjacentElement('afterend', wardBackButton);
-
     wardBackButton.addEventListener('click', function() {
         showWardDropdown();
-        wardSelect.value = '';
-        wardBackButton.hidden = true;
     });
 
-    wardSelect.addEventListener('change', function() {
-        wardBackButton.hidden = this.value !== 'manual';
-    });
-
-    // Prevent duplicate form submission
+    /*
+     * Form submission protection.
+     */
     const form = document.getElementById('birthForm');
     const saveButton = document.getElementById('saveBirthButton');
 
-    form.addEventListener('submit', function() {
+    let submitting = false;
+
+    form.addEventListener('submit', function(event) {
+
         if (!form.checkValidity()) {
             return;
         }
 
+        if (submitting) {
+            event.preventDefault();
+            return;
+        }
+
+        submitting = true;
+
         saveButton.disabled = true;
+
         saveButton.innerHTML =
             '<i class="fas fa-spinner fa-spin mr-1"></i> Updating...';
     });

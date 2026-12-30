@@ -7,18 +7,15 @@
     <title>Birth Registration {{ $birth->birth_reg_no }}</title>
 
     <style>
-    /* ==============================
-           FONT CONFIGURATION
-        ============================== */
     @font-face {
         font-family: 'Noto Sans Bengali';
         src: url('{{ asset("assets/fonts/NotoSansBengali-Regular.ttf") }}') format('truetype');
-        font-weight: 100 900;
+        font-weight: 400;
         font-style: normal;
     }
 
     :root {
-        --ink: #111111;
+        --ink: #111;
         --green: #147a48;
     }
 
@@ -31,28 +28,17 @@
         padding: 24px;
         background: #eceff1;
         color: var(--ink);
-        font-family: Arial, Calibri, sans-serif;
+        font-family: 'Noto Sans Bengali', Arial, sans-serif;
         -webkit-font-smoothing: antialiased;
-    }
-
-    body,
-    body * {
-        font-family: 'Noto Sans Bengali', sans-serif;
     }
 
     .english {
         font-family: Arial, sans-serif !important;
     }
 
-    /* All Bengali Text */
     .bangla {
-        font-family: 'Nikosh', 'Noto Sans Bengali', sans-serif;
-        font-weight: normal;
+        font-family: 'Noto Sans Bengali', sans-serif;
     }
-
-    /* ==============================
-           PRINT BUTTON
-        ============================== */
 
     .toolbar {
         max-width: 794px;
@@ -60,19 +46,23 @@
         text-align: right;
     }
 
+    .toolbar a,
     .toolbar button {
+        display: inline-block;
         padding: 8px 16px;
         border: 0;
         border-radius: 4px;
         background: var(--green);
         color: white;
         font-size: 14px;
+        text-decoration: none;
         cursor: pointer;
+        margin-left: 5px;
     }
 
-    /* ==============================
-           A4 SHEET
-        ============================== */
+    .toolbar .download {
+        background: #2563eb;
+    }
 
     .sheet {
         position: relative;
@@ -81,16 +71,12 @@
         min-height: 1050px;
         margin: auto;
         padding: 40px 48px;
-        background: #ffffff;
-        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
+        background: #fff;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, .12);
         overflow: hidden;
         display: flex;
         flex-direction: column;
     }
-
-    /* ==============================
-           HEADER
-        ============================== */
 
     .top {
         display: grid;
@@ -122,7 +108,6 @@
     .barcode-wrap svg {
         width: 100%;
         height: 100%;
-        object-fit: contain;
     }
 
     .heading {
@@ -138,19 +123,17 @@
         margin: 0 auto 10px;
     }
 
-    /* English Government Heading */
     .heading .gov {
         font-family: "Times New Roman", serif;
         margin: 0 0 6px;
-        color: #000000;
+        color: #000;
         font-size: 19.5px;
         font-weight: 500;
-        letter-spacing: 0.2px;
-        white-space: nowrap;
+        letter-spacing: .2px;
     }
 
     .heading .sub {
-        font-family: Arial, Calibri, sans-serif;
+        font-family: Arial, sans-serif;
         margin: 0;
         font-size: 13.5px;
         line-height: 1.55;
@@ -163,7 +146,6 @@
         margin-top: 2px;
     }
 
-    /* Certificate Title */
     .heading .cert {
         font-family: "Times New Roman", serif;
         margin: 14px 0 0;
@@ -171,14 +153,6 @@
         font-weight: 700;
         color: #000;
     }
-
-    .heading .cert .bangla {
-        font-family: 'Nikosh', sans-serif;
-    }
-
-    /* ==============================
-           REGISTRATION META
-        ============================== */
 
     .meta {
         display: grid;
@@ -214,7 +188,7 @@
     .meta-value {
         font-size: 14.5px;
         font-weight: 400;
-        letter-spacing: 0.4px;
+        letter-spacing: .4px;
     }
 
     .meta-item.center .meta-value {
@@ -222,26 +196,18 @@
         letter-spacing: 1px;
     }
 
-    /* ==============================
-           WATERMARK
-        ============================== */
-
     .watermark-image {
         position: absolute;
         z-index: -1;
         width: 480px;
         height: 480px;
         object-fit: contain;
-        opacity: 0.14;
+        opacity: .14;
         left: 50%;
         top: 52%;
         transform: translate(-50%, -50%);
         pointer-events: none;
     }
-
-    /* ==============================
-           DETAILS
-        ============================== */
 
     .details {
         position: relative;
@@ -298,10 +264,6 @@
         font-weight: 400;
     }
 
-    /* ==============================
-           SIGNATURES
-        ============================== */
-
     .signatures {
         display: flex;
         justify-content: space-between;
@@ -326,20 +288,12 @@
         font-size: 12.5px;
     }
 
-    /* ==============================
-           FOOTER
-        ============================== */
-
     .note {
         margin: 48px 0 0;
         text-align: center;
         color: #111;
         font-size: 10.5px;
     }
-
-    /* ==============================
-           MOBILE RESPONSIVE
-        ============================== */
 
     @media (max-width: 700px) {
         body {
@@ -367,7 +321,6 @@
 
         .heading .gov {
             font-size: 13px;
-            white-space: normal;
         }
 
         .heading .sub,
@@ -407,10 +360,6 @@
         }
     }
 
-    /* ==============================
-           PRINT STYLES
-        ============================== */
-
     @media print {
         body {
             padding: 0;
@@ -420,7 +369,7 @@
         }
 
         .toolbar {
-            display: none;
+            display: none !important;
         }
 
         .sheet {
@@ -429,10 +378,6 @@
             box-shadow: none;
             margin: 0;
             padding: 16px 24px;
-        }
-
-        .bangla {
-            font-family: 'Nikosh', 'Noto Sans Bengali', sans-serif;
         }
 
         @page {
@@ -446,34 +391,32 @@
 <body>
 
     <div class="toolbar">
-        <button type="button" id="downloadPdfBtn">
-            Download PDF
-        </button>
-
         <button type="button" onclick="window.print()">
             Print Certificate
         </button>
+
+        <a href="{{ route('births.download', $birth->id) }}" class="download">
+            Download PDF
+        </a>
     </div>
 
     <main class="sheet">
 
-        <!-- Watermark -->
         <img class="watermark-image" src="{{ asset('assets/images/watermark.png') }}" alt="Watermark">
 
-        <!-- Header -->
         <header class="top">
 
-            <!-- QR Code -->
             <div class="qr-wrap">
+                @if($birth->verification_token)
                 <img src="data:image/svg+xml;base64,{{ base64_encode(
-            \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')
-                ->size(220)
-                ->margin(1)
-                ->generate(route('births.verify', $birth->verification_token))
-        ) }}" alt="Secure Verification QR Code">
+                            \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')
+                                ->size(220)
+                                ->margin(1)
+                                ->generate(route('births.verify', $birth->verification_token))
+                        ) }}" alt="Secure Verification QR Code">
+                @endif
             </div>
 
-            <!-- Heading -->
             <div class="heading">
 
                 <img class="logo-image" src="{{ asset('assets/images/logo.png') }}" alt="Logo">
@@ -490,22 +433,20 @@
 
                 <div class="rule">(Rule 9, 10)</div>
 
-                <div class="cert" style="white-space: nowrap; text-align: center;">
-                    <span class="bangla" style="font-weight: bold;">জন্ম নিবন্ধন সনদ</span>
+                <div class="cert">
+                    <span class="bangla">জন্ম নিবন্ধন সনদ</span>
                     /
                     <span>Birth Registration Certificate</span>
                 </div>
 
             </div>
 
-            <!-- Dynamic Barcode -->
             <div class="barcode-wrap">
                 <svg id="birthBarcode"></svg>
             </div>
 
         </header>
 
-        <!-- Registration Information -->
         <section class="meta">
 
             <div class="meta-item">
@@ -517,7 +458,7 @@
 
             <div class="meta-item center">
                 <span class="meta-label">Birth Registration Number</span>
-                <span class="meta-value" style="font-weight: bold;">
+                <span class="meta-value" style="font-weight:bold;">
                     {{ $birth->birth_reg_no ?? '—' }}
                 </span>
             </div>
@@ -531,10 +472,8 @@
 
         </section>
 
-        <!-- Details -->
         <section class="details">
 
-            <!-- Date of Birth & Sex -->
             <div class="row-top-dob">
 
                 <div class="field">
@@ -548,14 +487,12 @@
                 <div class="field sex-field">
                     <span class="label">Sex</span>
                     <span class="colon">:</span>
-                    <span class="value">{{ $birth->gender }}</span>
+                    <span class="value">{{ $birth->gender ?? '—' }}</span>
                 </div>
 
             </div>
 
-            <!-- In Word -->
             <div class="row-full">
-
                 <div class="field">
                     <span class="label">In Word</span>
                     <span class="colon">:</span>
@@ -566,167 +503,156 @@
                         $date = $birth->dob;
 
                         $ordinalDays = [
-                        1 => 'First',
-                        2 => 'Second',
-                        3 => 'Third',
-                        4 => 'Fourth',
-                        5 => 'Fifth',
-                        6 => 'Sixth',
-                        7 => 'Seventh',
-                        8 => 'Eighth',
-                        9 => 'Ninth',
-                        10 => 'Tenth',
-                        11 => 'Eleventh',
-                        12 => 'Twelfth',
-                        13 => 'Thirteenth',
-                        14 => 'Fourteenth',
-                        15 => 'Fifteenth',
-                        16 => 'Sixteenth',
-                        17 => 'Seventeenth',
-                        18 => 'Eighteenth',
-                        19 => 'Nineteenth',
-                        20 => 'Twentieth',
-                        21 => 'Twenty First',
-                        22 => 'Twenty Second',
-                        23 => 'Twenty Third',
-                        24 => 'Twenty Fourth',
-                        25 => 'Twenty Fifth',
-                        26 => 'Twenty Sixth',
-                        27 => 'Twenty Seventh',
-                        28 => 'Twenty Eighth',
-                        29 => 'Twenty Ninth',
-                        30 => 'Thirtieth',
+                        1 => 'First', 2 => 'Second',
+                        3 => 'Third', 4 => 'Fourth',
+                        5 => 'Fifth', 6 => 'Sixth',
+                        7 => 'Seventh', 8 => 'Eighth',
+                        9 => 'Ninth', 10 => 'Tenth',
+                        11 => 'Eleventh', 12 => 'Twelfth',
+                        13 => 'Thirteenth', 14 => 'Fourteenth',
+                        15 => 'Fifteenth', 16 => 'Sixteenth',
+                        17 => 'Seventeenth', 18 => 'Eighteenth',
+                        19 => 'Nineteenth', 20 => 'Twentieth',
+                        21 => 'Twenty First', 22 => 'Twenty Second',
+                        23 => 'Twenty Third', 24 => 'Twenty Fourth',
+                        25 => 'Twenty Fifth', 26 => 'Twenty Sixth',
+                        27 => 'Twenty Seventh', 28 => 'Twenty Eighth',
+                        29 => 'Twenty Ninth', 30 => 'Thirtieth',
                         31 => 'Thirty First',
                         ];
 
-                        $formatter = new \NumberFormatter('en', \NumberFormatter::SPELLOUT);
+                        $dayWord = $ordinalDays[(int) $date->format('j')];
+
+                        if (class_exists(\NumberFormatter::class)) {
+                        $formatter = new \NumberFormatter(
+                        'en',
+                        \NumberFormatter::SPELLOUT
+                        );
+
                         $year = (int) $date->format('Y');
 
                         if ($year >= 1000 && $year <= 1999) { $century=(int) substr((string) $year, 0, 2);
                             $remainder=(int) substr((string) $year, 2, 2); $yearWords=$formatter->format($century);
+
                             $yearWords .= $remainder === 0
                             ? ' hundred'
                             : ' ' . $formatter->format($remainder);
                             } else {
                             $yearWords = $formatter->format($year);
                             }
+
+                            $yearWords = ucwords(
+                            str_replace('-', ' ', $yearWords)
+                            );
+                            } else {
+                            $yearWords = $date->format('Y');
+                            }
                             @endphp
 
-                            {{ $ordinalDays[(int) $date->format('j')] }} of
-                            {{ $date->format('F') }}
-                            {{ ucwords(str_replace('-', ' ', $yearWords)) }}
+                            {{ $dayWord }} of {{ $date->format('F') }} {{ $yearWords }}
                             @else
                             —
                             @endif
                     </span>
-
                 </div>
-
             </div>
 
-            <!-- Name -->
+            {{-- Child Name --}}
             <div class="row-2col">
-
                 <div class="field">
                     <span class="label bangla">নাম</span>
                     <span class="colon">:</span>
                     <span class="value bangla">
-                        {{ $birth->name_bengali ?: $birth->child_name }}
+                        {{ $birth->name_bengali ?: $birth->child_name ?: '—' }}
                     </span>
                 </div>
 
                 <div class="field eng-label">
                     <span class="label">Name</span>
                     <span class="colon">:</span>
-                    <span class="value">{{ $birth->child_name }}</span>
+                    <span class="value">{{ $birth->child_name ?? '—' }}</span>
                 </div>
-
             </div>
 
-            <!-- Mother -->
+            {{-- Mother --}}
             <div class="row-2col">
-
                 <div class="field">
                     <span class="label bangla">মাতা</span>
                     <span class="colon">:</span>
                     <span class="value bangla">
-                        {{ $birth->mother_name_bengali ?: $birth->mother_name }}
+                        {{ $birth->mother_name_bengali ?: $birth->mother_name ?: '—' }}
                     </span>
                 </div>
 
                 <div class="field eng-label">
                     <span class="label">Mother</span>
                     <span class="colon">:</span>
-                    <span class="value">{{ $birth->mother_name }}</span>
+                    <span class="value">{{ $birth->mother_name ?? '—' }}</span>
                 </div>
-
             </div>
 
-            <!-- Mother Nationality -->
+            {{-- Mother Nationality --}}
             <div class="row-2col">
-
                 <div class="field">
                     <span class="label bangla">মাতার জাতীয়তা</span>
                     <span class="colon">:</span>
                     <span class="value bangla">
-                        {{ $birth->mother_nationality === 'Bangladeshi' ? 'বাংলাদেশী' : $birth->mother_nationality }}
+                        {{ $birth->mother_nationality === 'Bangladeshi'
+                            ? 'বাংলাদেশী'
+                            : ($birth->mother_nationality ?? '—') }}
                     </span>
                 </div>
 
                 <div class="field eng-label">
                     <span class="label">Nationality</span>
                     <span class="colon">:</span>
-                    <span class="value">{{ $birth->mother_nationality }}</span>
+                    <span class="value">{{ $birth->mother_nationality ?? '—' }}</span>
                 </div>
-
             </div>
 
-            <!-- Father -->
+            {{-- Father --}}
             <div class="row-2col">
-
                 <div class="field">
                     <span class="label bangla">পিতা</span>
                     <span class="colon">:</span>
                     <span class="value bangla">
-                        {{ $birth->father_name_bengali ?: $birth->father_name }}
+                        {{ $birth->father_name_bengali ?: $birth->father_name ?: '—' }}
                     </span>
                 </div>
 
                 <div class="field eng-label">
                     <span class="label">Father</span>
                     <span class="colon">:</span>
-                    <span class="value">{{ $birth->father_name }}</span>
+                    <span class="value">{{ $birth->father_name ?? '—' }}</span>
                 </div>
-
             </div>
 
-            <!-- Father Nationality -->
+            {{-- Father Nationality --}}
             <div class="row-2col">
-
                 <div class="field">
                     <span class="label bangla">পিতার জাতীয়তা</span>
                     <span class="colon">:</span>
                     <span class="value bangla">
-                        {{ $birth->father_nationality === 'Bangladeshi' ? 'বাংলাদেশী' : $birth->father_nationality }}
+                        {{ $birth->father_nationality === 'Bangladeshi'
+                            ? 'বাংলাদেশী'
+                            : ($birth->father_nationality ?? '—') }}
                     </span>
                 </div>
 
                 <div class="field eng-label">
                     <span class="label">Nationality</span>
                     <span class="colon">:</span>
-                    <span class="value">{{ $birth->father_nationality }}</span>
+                    <span class="value">{{ $birth->father_nationality ?? '—' }}</span>
                 </div>
-
             </div>
 
-            <!-- Place of Birth -->
+            {{-- Place of Birth --}}
             <div class="row-2col">
-
                 <div class="field">
                     <span class="label bangla">জন্মস্থান</span>
                     <span class="colon">:</span>
                     <span class="value bangla">
-                        {{ $birth->hospital_name ?: ($birth->village_bengali ?: $birth->village) }}
+                        {{ $birth->hospital_name ?: ($birth->village_bengali ?: $birth->village) ?: '—' }}
                     </span>
                 </div>
 
@@ -734,13 +660,12 @@
                     <span class="label">Place of Birth</span>
                     <span class="colon">:</span>
                     <span class="value">
-                        {{ $birth->hospital_name ?: $birth->village }}
+                        {{ $birth->hospital_name ?: ($birth->village ?? '—') }}
                     </span>
                 </div>
-
             </div>
 
-            <!-- Permanent Address -->
+            {{-- Permanent Address --}}
             <div class="row-2col">
 
                 <div class="field">
@@ -748,7 +673,6 @@
                     <span class="colon">:</span>
 
                     <span class="value bangla">
-
                         @php
                         $permanentAddressBn = [];
 
@@ -781,16 +705,15 @@
                         }
                         @endphp
 
-                        {{ implode(', ', $permanentAddressBn) }}
-
+                        {{ $permanentAddressBn ? implode(', ', $permanentAddressBn) : '—' }}
                     </span>
                 </div>
 
                 <div class="field eng-label">
                     <span class="label">Permanent Address</span>
                     <span class="colon">:</span>
-                    <span class="value">
 
+                    <span class="value">
                         @php
                         $permanentAddressEn = [];
 
@@ -823,8 +746,7 @@
                         }
                         @endphp
 
-                        {{ implode(', ', $permanentAddressEn) }}
-
+                        {{ $permanentAddressEn ? implode(', ', $permanentAddressEn) : '—' }}
                     </span>
                 </div>
 
@@ -832,7 +754,6 @@
 
         </section>
 
-        <!-- Signatures -->
         <section class="signatures">
 
             <div class="sig">
@@ -848,37 +769,32 @@
 
         </section>
 
-        <!-- Footer Note -->
         <p class="note">
-            This certificate is generated from bdris.gov.bd, and to verify this certificate, please scan the above QR
-            Code &amp; Bar Code
+            This certificate is generated from bdris.gov.bd, and to verify this certificate,
+            please scan the above QR Code &amp; Bar Code.
         </p>
 
     </main>
 
-    <!-- Dynamic Barcode -->
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 
     <script>
     document.addEventListener('DOMContentLoaded', function() {
+        const registrationNumber = @json($birth - > birth_reg_no ?? '');
 
-        const registrationNumber = "{{ $birth->birth_reg_no ?? '' }}";
-
-        if (registrationNumber !== '') {
-            JsBarcode("#birthBarcode", registrationNumber, {
-                format: "CODE128",
+        if (registrationNumber && typeof JsBarcode !== 'undefined') {
+            JsBarcode('#birthBarcode', registrationNumber, {
+                format: 'CODE128',
                 width: 2,
                 height: 44,
                 displayValue: false,
                 margin: 0,
-                background: "#ffffff",
-                lineColor: "#000000"
+                background: '#ffffff',
+                lineColor: '#000000'
             });
         }
-
     });
     </script>
-
 
 </body>
 

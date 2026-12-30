@@ -7,10 +7,23 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeathRecordController;
 use App\Http\Controllers\TradeLicenseController;
 use App\Http\Controllers\WarishCertificateController;
+use App\Http\Controllers\CharacterCertificateController;
+use App\Http\Controllers\UnmarriedCertificateController;
 use Illuminate\Support\Facades\Route;
 
 
-// Guest Authentication Routes
+// ==========================================
+// PUBLIC HOMEPAGE
+// ==========================================
+
+Route::view('/', 'welcome')->name('home');
+
+
+// ==========================================
+// GUEST AUTHENTICATION ROUTES
+// ==========================================
+
+// Guest Routes
 Route::middleware('guest')->group(function () {
 
     Route::get('/login', [AuthController::class, 'create'])
@@ -22,21 +35,31 @@ Route::middleware('guest')->group(function () {
 });
 
 
-// Logout Route
+// ==========================================
+// LOGOUT
+// ==========================================
+
 Route::post('/logout', [AuthController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
 
 
-// Authenticated Routes
-Route::middleware('auth')->group(function () {
+// ==========================================
+// AUTHENTICATED ADMIN ROUTES
+// ==========================================
+
+// Protected Admin Routes
+Route::middleware(['auth', 'prevent.back'])->group(function () {
 
     // Dashboard
-    Route::get('/', DashboardController::class)
+    Route::get('/dashboard', DashboardController::class)
         ->name('dashboard');
 
 
-    // Location Dropdown Routes
+    // ======================================
+    // LOCATION DROPDOWN ROUTES
+    // ======================================
+
     Route::get('/locations/districts/{division}', [BirthRecordController::class, 'districts'])
         ->name('locations.districts');
 
@@ -47,97 +70,134 @@ Route::middleware('auth')->group(function () {
         ->name('locations.unions');
 
 
-    // ==========================================
-    // Birth Registration Routes
-    // ==========================================
+    // ======================================
+    // BIRTH REGISTRATION
+    // ======================================
 
-    Route::get('/births', [BirthRecordController::class, 'index'])
-        ->name('births.index');
+    Route::prefix('births')
+        ->name('births.')
+        ->controller(BirthRecordController::class)
+        ->group(function () {
 
-    Route::get('/births/create', [BirthRecordController::class, 'create'])
-        ->name('births.create');
+            Route::get('/', 'index')->name('index');
 
-    Route::post('/births', [BirthRecordController::class, 'store'])
-        ->name('births.store');
+            Route::get('/create', 'create')->name('create');
 
-    Route::get('/births/{birth}/edit', [BirthRecordController::class, 'edit'])
-        ->name('births.edit');
+            Route::post('/', 'store')->name('store');
 
-    Route::put('/births/{birth}', [BirthRecordController::class, 'update'])
-        ->name('births.update');
+            Route::get('/{birth}/edit', 'edit')->name('edit');
 
-    Route::get('/births/{birth}/certificate', [BirthRecordController::class, 'certificate'])
-        ->name('births.certificate');
+            Route::put('/{birth}', 'update')->name('update');
 
-    Route::get('/births/{birth}/download', [BirthRecordController::class, 'download'])
-        ->name('births.download');
+            Route::get('/{birth}/certificate', 'certificate')->name('certificate');
 
-
-    // ==========================================
-    // Death Registration Routes
-    // ==========================================
-
-    Route::get('/deaths', [DeathRecordController::class, 'index'])
-        ->name('deaths.index');
-
-    Route::get('/deaths/create', [DeathRecordController::class, 'create'])
-        ->name('deaths.create');
-
-    Route::post('/deaths', [DeathRecordController::class, 'store'])
-        ->name('deaths.store');
-
-    Route::get('/deaths/{death}/certificate', [DeathRecordController::class, 'certificate'])
-        ->name('deaths.certificate');
+            Route::get('/{birth}/download', 'download')->name('download');
+        });
 
 
-    // ==========================================
-    // Citizenship Certificate Routes
-    // Direct Registration - No Pending / Approval
-    // ==========================================
+    // ======================================
+    // DEATH REGISTRATION
+    // ======================================
+
+    Route::prefix('deaths')
+        ->name('deaths.')
+        ->controller(DeathRecordController::class)
+        ->group(function () {
+
+            Route::get('/', 'index')->name('index');
+
+            Route::get('/create', 'create')->name('create');
+
+            Route::post('/', 'store')->name('store');
+
+            Route::get('/{death}/certificate', 'certificate')->name('certificate');
+        });
+
+
+    // ======================================
+    // CITIZENSHIP CERTIFICATE
+    // ======================================
 
     Route::prefix('citizenships')
         ->name('citizenships.')
+        ->controller(CitizenshipCertificateController::class)
         ->group(function () {
 
-            // Citizenship List
-            Route::get('/', [CitizenshipCertificateController::class, 'index'])
-                ->name('index');
+            Route::get('/', 'index')->name('index');
 
-            // New Citizenship Registration
-            Route::get('/create', [CitizenshipCertificateController::class, 'create'])
-                ->name('create');
+            Route::get('/create', 'create')->name('create');
 
-            Route::post('/', [CitizenshipCertificateController::class, 'store'])
-                ->name('store');
+            Route::post('/', 'store')->name('store');
 
-            // Edit Citizenship Information
-            Route::get('/{citizenship}/edit', [CitizenshipCertificateController::class, 'edit'])
-                ->name('edit');
+            Route::get('/{citizenship}/edit', 'edit')->name('edit');
 
-            Route::put('/{citizenship}', [CitizenshipCertificateController::class, 'update'])
-                ->name('update');
+            Route::put('/{citizenship}', 'update')->name('update');
 
-            // Print Certificate
-            Route::get('/{citizenship}/certificate', [CitizenshipCertificateController::class, 'certificate'])
-                ->name('certificate');
+            Route::get('/{citizenship}/certificate', 'certificate')->name('certificate');
 
-            // Download Certificate PDF
-            Route::get('/{citizenship}/download', [CitizenshipCertificateController::class, 'download'])
-                ->name('download');
+            Route::get('/{citizenship}/download', 'download')->name('download');
 
-            // View Citizenship Details
-            Route::get('/{citizenship}', [CitizenshipCertificateController::class, 'show'])
-                ->name('show');
-
+            Route::get('/{citizenship}', 'show')->name('show');
         });
-// ==========================================
-// Trade License Routes
-// Direct Registration - No Pending / Approval
-// ==========================================
 
-Route::prefix('trade-licenses')
-    ->name('trade-licenses.')
-    ->controller(TradeLicenseController::class)
+
+    // ======================================
+    // TRADE LICENSE
+    // ======================================
+
+    Route::prefix('trade-licenses')
+        ->name('trade-licenses.')
+        ->controller(TradeLicenseController::class)
+        ->group(function () {
+
+            Route::get('/', 'index')->name('index');
+
+            Route::get('/create', 'create')->name('create');
+
+            Route::post('/', 'store')->name('store');
+
+            Route::get('/{tradeLicense}/edit', 'edit')->name('edit');
+
+            Route::put('/{tradeLicense}', 'update')->name('update');
+
+            Route::get('/{tradeLicense}/certificate', 'certificate')->name('certificate');
+
+            Route::get('/{tradeLicense}/download', 'download')->name('download');
+        });
+
+
+    // ======================================
+    // WARISH CERTIFICATE
+    // ======================================
+
+    Route::prefix('warish-certificates')
+        ->name('warish-certificates.')
+        ->controller(WarishCertificateController::class)
+        ->group(function () {
+
+            Route::get('/', 'index')->name('index');
+
+            Route::get('/create', 'create')->name('create');
+
+            Route::post('/', 'store')->name('store');
+
+            Route::get('/{warishCertificate}/edit', 'edit')->name('edit');
+
+            Route::put('/{warishCertificate}', 'update')->name('update');
+
+            Route::get('/{warishCertificate}/certificate', 'certificate')->name('certificate');
+
+            Route::get('/{warishCertificate}/download', 'download')->name('download');
+        });
+
+
+    // ======================================
+    // CHARACTER CERTIFICATE
+    // ======================================
+
+   Route::prefix('character-certificates')
+    ->name('character-certificates.')
+    ->controller(CharacterCertificateController::class)
     ->group(function () {
 
         Route::get('/', 'index')->name('index');
@@ -146,72 +206,84 @@ Route::prefix('trade-licenses')
 
         Route::post('/', 'store')->name('store');
 
-        Route::get('/{tradeLicense}/edit', 'edit')->name('edit');
-
-        Route::put('/{tradeLicense}', 'update')->name('update');
-
-        Route::get('/{tradeLicense}/certificate', 'certificate')
-            ->name('certificate');
-
-        Route::get('/{tradeLicense}/download', 'download')
-            ->name('download');
-    });
-// warish certificate routes
-Route::prefix('warish-certificates')
-    ->name('warish-certificates.')
-    ->controller(WarishCertificateController::class)
-    ->group(function () {
-
-        Route::get('/', 'index')->name('index');
-
-        Route::get('/create', 'create')->name('create');
-
-        Route::post('/', 'store')->name('store');
-
-        Route::get('/{warishCertificate}/edit', 'edit')
+        Route::get('/{characterCertificate}/edit', 'edit')
             ->name('edit');
 
-        Route::put('/{warishCertificate}', 'update')
+        Route::put('/{characterCertificate}', 'update')
             ->name('update');
 
-        Route::get('/{warishCertificate}/certificate', 'certificate')
+        Route::get('/{characterCertificate}/certificate', 'certificate')
             ->name('certificate');
 
-        Route::get('/{warishCertificate}/download', 'download')
+        Route::get('/{characterCertificate}/download', 'download')
             ->name('download');
     });
+
+
+    // ======================================
+    // UNMARRIED CERTIFICATE
+    // ======================================
+
+    Route::prefix('unmarried-certificates')
+        ->name('unmarried-certificates.')
+        ->controller(UnmarriedCertificateController::class)
+        ->group(function () {
+
+            Route::get('/', 'index')->name('index');
+
+            Route::get('/create', 'create')->name('create');
+
+            Route::post('/', 'store')->name('store');
+
+            Route::get('/{unmarriedCertificate}/edit', 'edit')->name('edit');
+
+            Route::put('/{unmarriedCertificate}', 'update')->name('update');
+
+            Route::get('/{unmarriedCertificate}/certificate', 'certificate')->name('certificate');
+
+            Route::get('/{unmarriedCertificate}/download', 'download')->name('download');
+        });
 
 });
 
 
 // ==========================================
-// Public Certificate Verification Routes
-// No Login Required
+// PUBLIC CERTIFICATE VERIFICATION
+// NO LOGIN REQUIRED
 // ==========================================
 
-// Birth Certificate Verification
+
+// Birth Verification
 Route::get('/verify/{token}', [BirthRecordController::class, 'verify'])
     ->where('token', '[A-Za-z0-9]{64}')
     ->name('births.verify');
 
 
-// Citizenship Certificate Verification
+// Citizenship Verification
 Route::get('/citizenship-verify/{token}', [CitizenshipCertificateController::class, 'verify'])
     ->where('token', '[A-Za-z0-9]{64}')
     ->name('citizenships.verify');
 
-// trade license verification
-Route::get('/trade-license-verify/{token}', [
-    TradeLicenseController::class,
-    'verify'
-])
+
+// Trade License Verification
+Route::get('/trade-license-verify/{token}', [TradeLicenseController::class, 'verify'])
     ->where('token', '[A-Za-z0-9]{64}')
     ->name('trade-licenses.verify');
 
-// Warish Certificate Verification
-Route::get('/warish-verify/{token}', [
-    WarishCertificateController::class,
-    'verify'
-])
+
+// Warish Verification
+Route::get('/warish-verify/{token}', [WarishCertificateController::class, 'verify'])
     ->where('token', '[A-Za-z0-9]{64}')
     ->name('warish-certificates.verify');
+
+
+// Character Verification
+Route::get('/character-verify/{token}', [CharacterCertificateController::class, 'verify'])
+    ->where('token', '[A-Za-z0-9]{64}')
+    ->name('character-certificates.verify');
+
+
+// Unmarried Verification
+Route::get('/unmarried-verify/{token}', [UnmarriedCertificateController::class, 'verify'])
+    ->where('token', '[A-Za-z0-9]{64}')
+    ->name('unmarried-certificates.verify');
