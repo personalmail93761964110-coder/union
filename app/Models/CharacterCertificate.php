@@ -8,6 +8,10 @@ use Illuminate\Support\Str;
 
 class CharacterCertificate extends Model
 {
+    /**
+     * Only user-editable fields.
+     * System-controlled fields are intentionally excluded.
+     */
     protected $fillable = [
         'applicant_name',
         'applicant_name_bn',
@@ -59,20 +63,19 @@ class CharacterCertificate extends Model
     protected static function booted(): void
     {
         static::creating(function (CharacterCertificate $certificate) {
-
-            // Generate unique verification token.
             if (empty($certificate->verification_token)) {
-
                 do {
                     $token = Str::random(64);
                 } while (
-                    static::where('verification_token', $token)->exists()
+                    static::where(
+                        'verification_token',
+                        $token
+                    )->exists()
                 );
 
                 $certificate->verification_token = $token;
             }
 
-            // Default status.
             if (empty($certificate->status)) {
                 $certificate->status = 'registered';
             }

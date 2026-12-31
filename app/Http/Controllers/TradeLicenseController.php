@@ -12,11 +12,27 @@ use Spatie\Browsershot\Browsershot;
 
 class TradeLicenseController extends Controller
 {
+    /**
+     * Ensure the authenticated admin owns this license.
+     */
+    private function authorizeTradeLicenseOwner(TradeLicense $tradeLicense): void
+    {
+        abort_unless(
+            (int) $tradeLicense->registered_by === (int) auth()->id(),
+            403,
+            'আপনার এই Trade License দেখার অনুমতি নেই।'
+        );
+    }
+
+    /**
+     * Display only the authenticated admin's licenses.
+     */
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('search', ''));
 
         $licenses = TradeLicense::with('registrar')
+            ->where('registered_by', auth()->id())
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('license_no', 'like', "%{$search}%")
@@ -32,6 +48,9 @@ class TradeLicenseController extends Controller
         return view('trade-licenses.index', compact('licenses', 'search'));
     }
 
+    /**
+     * Show create form.
+     */
     public function create(Request $request): View
     {
         $divisionId = $request->old('division_code');
@@ -41,32 +60,53 @@ class TradeLicenseController extends Controller
         $divisions = DB::table('divisions')->orderBy('name')->get();
 
         $districts = $divisionId
-            ? DB::table('districts')->where('division_id', $divisionId)->orderBy('name')->get()
+            ? DB::table('districts')
+                ->where('division_id', $divisionId)
+                ->orderBy('name')
+                ->get()
             : collect();
 
         $upazilas = $districtId
-            ? DB::table('upazilas')->where('district_id', $districtId)->orderBy('name')->get()
+            ? DB::table('upazilas')
+                ->where('district_id', $districtId)
+                ->orderBy('name')
+                ->get()
             : collect();
 
         $unions = $upazilaId
-            ? DB::table('unions')->where('upazila_id', $upazilaId)->orderBy('name')->get()
+            ? DB::table('unions')
+                ->where('upazila_id', $upazilaId)
+                ->orderBy('name')
+                ->get()
             : collect();
 
         $wards = DB::table('wards')->orderBy('ward_number')->get();
 
         return view('trade-licenses.create', compact(
-            'divisions', 'districts', 'upazilas', 'unions', 'wards'
+            'divisions',
+            'districts',
+            'upazilas',
+            'unions',
+            'wards'
         ));
     }
 
+    /**
+     * Store a new trade license.
+     */
     public function store(Request $request): RedirectResponse
     {
         $validated = $this->validateLicense($request);
 
-        DB::transaction(function () use ($validated, $request) {
+        $tradeLicense = DB::transaction(function () use ($validated, $request) {
+
             $year = now()->year;
 
-            $lastLicense = TradeLicense::where('license_no', 'like', "TL-{$year}-%")
+            $lastLicense = TradeLicense::where(
+                'license_no',
+                'like',
+                "TL-{$year}-%"
+            )
                 ->lockForUpdate()
                 ->orderByDesc('id')
                 ->first();
@@ -77,14 +117,26 @@ class TradeLicenseController extends Controller
 
             $serial = $lastSerial + 1;
 
-            $validated['license_no'] = 'TL-' . $year . '-'
+            $licenseNumber = 'TL-' . $year . '-'
                 . str_pad((string) $serial, 6, '0', STR_PAD_LEFT);
 
-            $validated['registered_by'] = $request->user()->id;
-            $validated['issue_date'] = now()->toDateString();
-            $validated['status'] = 'registered';
+            $tradeLicense = new TradeLicense();
 
-            TradeLicense::create($validated);
+            // Only fill fields allowed by the model.
+            $tradeLicense->fill($validated);
+
+            // System-controlled fields must be assigned directly.
+            $tradeLicense->license_no = $licenseNumber;
+            $tradeLicense->registered_by = $request->user()->id;
+            $tradeLicense->issue_date = now()->toDateString();
+            $tradeLicense->status = 'registered';
+
+            // expiry_date is excluded from fillable in the updated model.
+            $tradeLicense->expiry_date = $validated['expiry_date'] ?? null;
+
+            $tradeLicense->save();
+
+            return $tradeLicense;
         }, 5);
 
         return redirect()
@@ -92,50 +144,82 @@ class TradeLicenseController extends Controller
             ->with('status', 'Trade license registered successfully.');
     }
 
+    /**
+     * Show edit form after ownership verification.
+     */
     public function edit(TradeLicense $tradeLicense): View
     {
+        $this->authorizeTradeLicenseOwner($tradeLicense);
+
         $divisions = DB::table('divisions')->orderBy('name')->get();
 
         $districts = DB::table('districts')
             ->where('division_id', $tradeLicense->division_code)
-            ->orderBy('name')->get();
+            ->orderBy('name')
+            ->get();
 
         $upazilas = DB::table('upazilas')
             ->where('district_id', $tradeLicense->district_code)
-            ->orderBy('name')->get();
+            ->orderBy('name')
+            ->get();
 
         $unions = DB::table('unions')
             ->where('upazila_id', $tradeLicense->upazila_code)
-            ->orderBy('name')->get();
+            ->orderBy('name')
+            ->get();
 
         $wards = DB::table('wards')->orderBy('ward_number')->get();
 
         return view('trade-licenses.edit', compact(
-            'tradeLicense', 'divisions', 'districts', 'upazilas', 'unions', 'wards'
+            'tradeLicense',
+            'divisions',
+            'districts',
+            'upazilas',
+            'unions',
+            'wards'
         ));
     }
 
+    /**
+     * Update an existing trade license.
+     */
     public function update(
-    Request $request,
-    TradeLicense $tradeLicense
-): RedirectResponse {
-    $validated = $this->validateLicense($request);
+        Request $request,
+        TradeLicense $tradeLicense
+    ): RedirectResponse {
 
-    // Preserve original license number and issue date.
-    unset(
-        $validated['license_no'],
-        $validated['issue_date']
-    );
+        $this->authorizeTradeLicenseOwner($tradeLicense);
 
-    $tradeLicense->update($validated);
+        $validated = $this->validateLicense($request);
 
-    return redirect()
-        ->route('trade-licenses.index')
-        ->with('status', 'Trade license updated successfully.');
-}
+        // Preserve system-controlled fields.
+        unset(
+            $validated['license_no'],
+            $validated['issue_date'],
+            $validated['status'],
+            $validated['registered_by'],
+            $validated['verification_token']
+        );
 
+        $tradeLicense->fill($validated);
+
+        // expiry_date is not mass assignable in the model.
+        $tradeLicense->expiry_date = $validated['expiry_date'] ?? null;
+
+        $tradeLicense->save();
+
+        return redirect()
+            ->route('trade-licenses.index')
+            ->with('status', 'Trade license updated successfully.');
+    }
+
+    /**
+     * Display certificate after ownership verification.
+     */
     public function certificate(TradeLicense $tradeLicense): View
     {
+        $this->authorizeTradeLicenseOwner($tradeLicense);
+
         $locations = $this->getLocations($tradeLicense);
 
         return view('trade-licenses.certificate', array_merge(
@@ -144,8 +228,13 @@ class TradeLicenseController extends Controller
         ));
     }
 
+    /**
+     * Download certificate after ownership verification.
+     */
     public function download(TradeLicense $tradeLicense)
     {
+        $this->authorizeTradeLicenseOwner($tradeLicense);
+
         $locations = $this->getLocations($tradeLicense);
 
         $html = view('trade-licenses.certificate', array_merge(
@@ -168,40 +257,45 @@ class TradeLicenseController extends Controller
         ]);
     }
 
-    
-public function verify(string $token)
-{
-    $tradeLicense = TradeLicense::where(
-        'verification_token',
-        $token
-    )->firstOrFail();
+    /**
+     * Public verification.
+     * This method intentionally has no owner restriction.
+     */
+    public function verify(string $token): View
+    {
+        $tradeLicense = TradeLicense::where(
+            'verification_token',
+            $token
+        )->firstOrFail();
 
-    $union = DB::table('unions')
-        ->where('id', $tradeLicense->union_code)
-        ->first();
+        $union = DB::table('unions')
+            ->where('id', $tradeLicense->union_code)
+            ->first();
 
-    $upazila = DB::table('upazilas')
-        ->where('id', $tradeLicense->upazila_code)
-        ->first();
+        $upazila = DB::table('upazilas')
+            ->where('id', $tradeLicense->upazila_code)
+            ->first();
 
-    $district = DB::table('districts')
-        ->where('id', $tradeLicense->district_code)
-        ->first();
+        $district = DB::table('districts')
+            ->where('id', $tradeLicense->district_code)
+            ->first();
 
-    $division = DB::table('divisions')
-        ->where('id', $tradeLicense->division_code)
-        ->first();
+        $division = DB::table('divisions')
+            ->where('id', $tradeLicense->division_code)
+            ->first();
 
-    return view('trade-licenses.verify', compact(
-        'tradeLicense',
-        'union',
-        'upazila',
-        'district',
-        'division'
-    ));
-}
+        return view('trade-licenses.verify', compact(
+            'tradeLicense',
+            'union',
+            'upazila',
+            'district',
+            'division'
+        ));
+    }
 
-
+    /**
+     * Get location information for certificate.
+     */
     private function getLocations(TradeLicense $tradeLicense): array
     {
         return [
@@ -223,11 +317,15 @@ public function verify(string $token)
         ];
     }
 
+    /**
+     * Validate trade license form data.
+     */
     private function validateLicense(Request $request): array
     {
         return $request->validate([
             'expiry_date' => ['nullable', 'date', 'after_or_equal:issue_date'],
             'license_fee' => ['nullable', 'numeric', 'min:0'],
+
             'applicant_name' => ['required', 'string', 'max:150'],
             'applicant_name_bengali' => ['nullable', 'string', 'max:150'],
             'father_name' => ['nullable', 'string', 'max:150'],
@@ -252,22 +350,30 @@ public function verify(string $token)
             'business_email' => ['nullable', 'email', 'max:255'],
 
             'division_code' => [
-                'required', 'integer', Rule::exists('divisions', 'id')
+                'required',
+                'integer',
+                Rule::exists('divisions', 'id'),
             ],
+
             'district_code' => [
-                'required', 'integer',
+                'required',
+                'integer',
                 Rule::exists('districts', 'id')
-                    ->where('division_id', $request->input('division_code'))
+                    ->where('division_id', $request->input('division_code')),
             ],
+
             'upazila_code' => [
-                'required', 'integer',
+                'required',
+                'integer',
                 Rule::exists('upazilas', 'id')
-                    ->where('district_id', $request->input('district_code'))
+                    ->where('district_id', $request->input('district_code')),
             ],
+
             'union_code' => [
-                'required', 'integer',
+                'required',
+                'integer',
                 Rule::exists('unions', 'id')
-                    ->where('upazila_id', $request->input('upazila_code'))
+                    ->where('upazila_id', $request->input('upazila_code')),
             ],
 
             'ward' => ['nullable', 'string', 'max:20'],

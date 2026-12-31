@@ -1,5 +1,6 @@
+
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 
 <head>
     <meta charset="utf-8">
@@ -7,1125 +8,842 @@
 
     <title>Citizenship Certificate {{ $citizenship->certificate_no }}</title>
 
+    @php
+        $isPdf = !empty($isPdf);
+
+        $logoPath = public_path('assets/images/logo.png');
+        $watermarkPath = public_path('assets/images/watermark.png');
+
+        $dobFormatted = $citizenship->dob
+            ? \Illuminate\Support\Carbon::parse($citizenship->dob)->format('d/m/Y')
+            : '—';
+
+        $registrationDate = $citizenship->created_at
+            ? \Illuminate\Support\Carbon::parse($citizenship->created_at)->format('d/m/Y')
+            : '—';
+
+        $issuanceDate = $citizenship->issuance_date
+            ? \Illuminate\Support\Carbon::parse($citizenship->issuance_date)->format('d/m/Y')
+            : '—';
+
+        $permanentAddressBn = [];
+        $permanentAddressEn = [];
+
+        if ($division?->name_bn) {
+            $permanentAddressBn[] = 'বিভাগ: ' . $division->name_bn;
+        }
+
+        if ($district?->name_bn) {
+            $permanentAddressBn[] = 'জেলা: ' . $district->name_bn;
+        }
+
+        if ($upazila?->name_bn) {
+            $permanentAddressBn[] = 'উপজেলা: ' . $upazila->name_bn;
+        }
+
+        if ($union?->name_bn) {
+            $permanentAddressBn[] = 'ইউনিয়ন: ' . $union->name_bn;
+        }
+
+        if ($citizenship->ward) {
+            $permanentAddressBn[] = 'ওয়ার্ড: ' . $citizenship->ward;
+        }
+
+        if ($citizenship->village_bengali) {
+            $permanentAddressBn[] = 'গ্রাম: ' . $citizenship->village_bengali;
+        }
+
+        if ($citizenship->holding_no) {
+            $permanentAddressBn[] = 'হোল্ডিং নং: ' . $citizenship->holding_no;
+        }
+
+        if ($citizenship->post_office) {
+            $permanentAddressBn[] = 'ডাকঘর: ' . $citizenship->post_office;
+        }
+
+        if ($division?->name) {
+            $permanentAddressEn[] = 'Division: ' . $division->name;
+        }
+
+        if ($district?->name) {
+            $permanentAddressEn[] = 'District: ' . $district->name;
+        }
+
+        if ($upazila?->name) {
+            $permanentAddressEn[] = 'Upazila: ' . $upazila->name;
+        }
+
+        if ($union?->name) {
+            $permanentAddressEn[] = 'Union: ' . $union->name;
+        }
+
+        if ($citizenship->ward) {
+            $permanentAddressEn[] = 'Ward: ' . $citizenship->ward;
+        }
+
+        if ($citizenship->village) {
+            $permanentAddressEn[] = 'Village: ' . $citizenship->village;
+        }
+
+        if ($citizenship->holding_no) {
+            $permanentAddressEn[] = 'Holding No.: ' . $citizenship->holding_no;
+        }
+
+        if ($citizenship->post_office) {
+            $permanentAddressEn[] = 'Post Office: ' . $citizenship->post_office;
+        }
+
+        if ($citizenship->post_code) {
+            $permanentAddressEn[] = 'Post Code: ' . $citizenship->post_code;
+        }
+
+        $genderBn = match ($citizenship->gender) {
+            'Male' => 'পুরুষ',
+            'Female' => 'মহিলা',
+            'Other' => 'অন্যান্য',
+            default => '—',
+        };
+
+        $nationalityBn = $citizenship->nationality === 'Bangladeshi'
+            ? 'বাংলাদেশী'
+            : ($citizenship->nationality ?: '—');
+    @endphp
+
     <style>
-    @font-face {
-        font-family: 'Noto Sans Bengali';
-        src: url('{{ asset("assets/fonts/NotoSansBengali-Regular.ttf") }}') format('truetype');
-        font-weight: 100 900;
-        font-style: normal;
-    }
+        @font-face {
+            font-family: 'Hind Siliguri';
+            src: url('{{ asset("assets/fonts/HindSiliguri-Regular.ttf") }}') format('truetype');
+            font-weight: 400;
+            font-style: normal;
+        }
 
-    :root {
-        --ink: #111111;
-        --green: #147a48;
-    }
+        @font-face {
+            font-family: 'Hind Siliguri';
+            src: url('{{ asset("assets/fonts/HindSiliguri-Bold.ttf") }}') format('truetype');
+            font-weight: 700;
+            font-style: normal;
+        }
 
-    * {
-        box-sizing: border-box;
-    }
+        * {
+            box-sizing: border-box;
+        }
 
-    body {
-        margin: 0;
-        padding: 24px;
-        background: #eceff1;
-        color: var(--ink);
-        font-family: Arial, Calibri, sans-serif;
-        -webkit-font-smoothing: antialiased;
-    }
-
-    body,
-    body * {
-        font-family: 'Noto Sans Bengali', sans-serif;
-    }
-
-    .english {
-        font-family: Arial, sans-serif !important;
-    }
-
-    .bangla {
-        font-family: 'Nikosh', 'Noto Sans Bengali', sans-serif;
-        font-weight: normal;
-    }
-
-    .toolbar {
-        max-width: 794px;
-        margin: 0 auto 12px;
-        text-align: right;
-    }
-
-    .toolbar button {
-        padding: 8px 16px;
-        border: 0;
-        border-radius: 4px;
-        background: var(--green);
-        color: white;
-        font-size: 14px;
-        cursor: pointer;
-        margin-left: 5px;
-    }
-
-    .sheet {
-        position: relative;
-        isolation: isolate;
-        width: min(100%, 794px);
-        min-height: 1050px;
-        margin: auto;
-        padding: 40px 48px;
-        background: #ffffff;
-        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
-        overflow: hidden;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .top {
-        display: grid;
-        grid-template-columns: 115px 1fr 180px;
-        gap: 10px;
-        align-items: start;
-    }
-
-    .qr-wrap {
-        width: 110px;
-        height: 110px;
-        margin-top: 32px;
-    }
-
-    .qr-wrap img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-    }
-
-    .barcode-wrap {
-        width: 100%;
-        max-width: 180px;
-        height: 44px;
-        margin-top: 46px;
-        justify-self: end;
-    }
-
-    .barcode-wrap svg {
-        width: 100%;
-        height: 100%;
-    }
-
-    .heading {
-        text-align: center;
-        min-width: 0;
-    }
-
-    .logo-image {
-        display: block;
-        width: 78px;
-        height: 78px;
-        object-fit: contain;
-        margin: 0 auto 10px;
-    }
-
-    .heading .gov {
-        font-family: "Times New Roman", serif;
-        margin: 0 0 6px;
-        color: #000;
-        font-size: 19.5px;
-        font-weight: 500;
-        letter-spacing: 0.2px;
-        white-space: nowrap;
-    }
-
-    .heading .sub {
-        font-family: Arial, Calibri, sans-serif;
-        margin: 0;
-        font-size: 13.5px;
-        line-height: 1.55;
-        color: #111;
-    }
-
-    .heading .rule {
-        font-family: Arial, sans-serif;
-        font-size: 12.5px;
-        margin-top: 2px;
-    }
-
-    .heading .cert {
-        font-family: "Times New Roman", serif;
-        margin: 14px 0 0;
-        font-size: 17.5px;
-        font-weight: 700;
-        color: #000;
-    }
-
-    .meta {
-        display: grid;
-        grid-template-columns: 1fr 1.6fr 1fr;
-        gap: 12px;
-        margin: 26px 0 32px;
-        font-size: 13.5px;
-        color: #000;
-    }
-
-    .meta-item {
-        display: flex;
-        flex-direction: column;
-    }
-
-    .meta-item.center {
-        text-align: center;
-    }
-
-    .meta-item.right {
-        text-align: right;
-    }
-
-    .meta-label {
-        font-weight: 400;
-        margin-bottom: 4px;
-    }
-
-    .meta-item.center .meta-label {
-        font-size: 15px;
-    }
-
-    .meta-value {
-        font-size: 14.5px;
-        font-weight: 400;
-        letter-spacing: 0.4px;
-    }
-
-    .meta-item.center .meta-value {
-        font-size: 16px;
-        letter-spacing: 1px;
-    }
-
-    .watermark-image {
-        position: absolute;
-        z-index: -1;
-        width: 480px;
-        height: 480px;
-        object-fit: contain;
-        opacity: 0.14;
-        left: 50%;
-        top: 52%;
-        transform: translate(-50%, -50%);
-        pointer-events: none;
-    }
-
-    .details {
-        position: relative;
-        font-size: 13.5px;
-        line-height: 1.5;
-        color: #000;
-    }
-
-    .row-2col {
-        display: grid;
-        grid-template-columns: 1.05fr 1fr;
-        column-gap: 24px;
-        align-items: start;
-        margin-bottom: 18px;
-    }
-
-    .row-full {
-        margin-bottom: 18px;
-    }
-
-    .field {
-        display: grid;
-        grid-template-columns: 118px 10px 1fr;
-        align-items: start;
-    }
-
-    .field.eng-label {
-        grid-template-columns: 112px 10px 1fr;
-    }
-
-    .label {
-        font-weight: 400;
-    }
-
-    .colon {
-        text-align: center;
-    }
-
-    .value {
-        overflow-wrap: anywhere;
-        font-weight: 400;
-    }
-
-    .signatures {
-        display: flex;
-        justify-content: space-between;
-        margin-top: auto;
-        padding: 90px 10px 0;
-    }
-
-    .sig {
-        text-align: center;
-        font-size: 13.5px;
-        line-height: 1.45;
-        min-width: 190px;
-    }
-
-    .sig-title {
-        font-size: 14.5px;
-        font-weight: 400;
-        margin-bottom: 2px;
-    }
-
-    .sig-sub {
-        font-size: 12.5px;
-    }
-
-    .note {
-        margin: 48px 0 0;
-        text-align: center;
-        color: #111;
-        font-size: 10.5px;
-    }
-
-    @media (max-width: 700px) {
+        html,
         body {
-            padding: 8px;
-        }
-
-        .sheet {
-            min-height: 0;
-            padding: 20px 16px;
-        }
-
-        .top {
-            grid-template-columns: 65px 1fr;
-        }
-
-        .qr-wrap {
-            width: 65px;
-            height: 65px;
-            margin-top: 10px;
-        }
-
-        .barcode-wrap {
-            display: none;
-        }
-
-        .heading .gov {
-            font-size: 13px;
-            white-space: normal;
-        }
-
-        .heading .sub,
-        .heading .cert {
-            font-size: 12px;
-        }
-
-        .meta,
-        .row-2col {
-            grid-template-columns: 1fr;
-            gap: 8px;
-        }
-
-        .meta-item.center,
-        .meta-item.right {
-            text-align: left;
-        }
-
-        .signatures {
-            padding-top: 50px;
-            gap: 16px;
-        }
-
-        .sig {
-            min-width: 0;
-        }
-
-        .watermark-image {
-            width: 280px;
-            height: 280px;
-        }
-    }
-
-    @media print {
-        body {
-            padding: 0;
-            background: white;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-        }
-
-        .toolbar {
-            display: none;
-        }
-
-        .sheet {
-            width: 100%;
-            min-height: 273mm;
-            box-shadow: none;
             margin: 0;
-            padding: 16px 24px;
+            padding: 0;
+            background: #f1f3f5;
+            color: #111;
+            font-family: hindsiliguri, sans-serif;
         }
 
         .bangla {
-            font-family: 'Nikosh', 'Noto Sans Bengali', sans-serif;
+            font-family: hindsiliguri, sans-serif;
+            font-weight: normal;
         }
 
-        @page {
-            size: A4 portrait;
-            margin: 10mm;
+        .english {
+            font-family: Arial, Helvetica, sans-serif;
         }
-    }
+
+        .toolbar {
+            max-width: 794px;
+            margin: 15px auto;
+            text-align: right;
+        }
+
+        .toolbar button {
+            padding: 9px 17px;
+            border: 0;
+            border-radius: 4px;
+            background: #198754;
+            color: #fff;
+            font-size: 14px;
+            cursor: pointer;
+            margin-left: 5px;
+        }
+
+        .toolbar button:hover {
+            background: #146c43;
+        }
+
+        .sheet {
+            position: relative;
+            width: 794px;
+            min-height: 1123px;
+            margin: 0 auto 20px;
+            padding: 38px 42px;
+            background: #fff;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, .12);
+            overflow: hidden;
+        }
+
+        .watermark-image {
+            position: absolute;
+        z-index: -1;
+        width: 480px;
+        height: 480px;
+            left: 50%;
+            top: 50%;
+            margin-left: -195px;
+            margin-top: -195px;
+            opacity: .10;
+            z-index: 0;
+        }
+
+        .certificate-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+
+        .top {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+        }
+
+        .top-left,
+        .top-center,
+        .top-right {
+            display: table-cell;
+            vertical-align: top;
+        }
+
+        .top-left {
+            width: 18%;
+            padding-top: 35px;
+        }
+
+        .top-center {
+            width: 57%;
+            text-align: center;
+        }
+
+        .top-right {
+            width: 25%;
+            padding-top: 48px;
+            text-align: right;
+        }
+
+        .qr-wrap {
+            width: 105px;
+            height: 105px;
+        }
+
+        .qr-wrap svg {
+            width: 105px;
+            height: 105px;
+        }
+
+        .barcode-wrap {
+            width: 175px;
+            height: 48px;
+            margin-left: auto;
+        }
+
+        .barcode-wrap svg {
+            width: 175px;
+            height: 48px;
+        }
+
+        .logo-image {
+            display: block;
+            width: 75px;
+            height: 75px;
+            margin: 0 auto 8px;
+        }
+
+        .gov {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 16px;
+            line-height: 1.35;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .heading-sub {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .cert-title {
+            margin-top: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            line-height: 1.5;
+        }
+
+        /* Certificate Metadata */
+
+        .meta {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+            margin-top: 28px;
+            margin-bottom: 28px;
+            font-size: 12px;
+        }
+
+        .meta-item {
+            display: table-cell;
+            width: 33.33%;
+            vertical-align: top;
+        }
+
+        .meta-item.center {
+            text-align: center;
+        }
+
+        .meta-item.right {
+            text-align: right;
+        }
+
+        .meta-label {
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .meta-value {
+            display: block;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        /* Certificate Details */
+
+        .details {
+            font-size: 13px;
+            line-height: 1.55;
+        }
+
+        .row-2col {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+            margin-bottom: 13px;
+        }
+
+        .field {
+            display: table-cell;
+            width: 50%;
+            vertical-align: top;
+            padding-right: 10px;
+        }
+
+        .field-inner {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+        }
+
+        .label {
+            display: table-cell;
+            width: 100px;
+            vertical-align: top;
+            font-weight: normal;
+        }
+
+        .eng-label .label {
+            width: 100px;
+        }
+
+        .colon {
+            display: table-cell;
+            width: 10px;
+            vertical-align: top;
+            text-align: center;
+        }
+
+        .value {
+            display: table-cell;
+            vertical-align: top;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        /* Signatures */
+
+        .signatures {
+            display: table;
+            width: 100%;
+            margin-top: 58px;
+            padding: 15px 8px 0;
+            table-layout: fixed;
+        }
+
+        .sig {
+            display: table-cell;
+            width: 50%;
+            text-align: center;
+            vertical-align: top;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .sig-title {
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .sig-sub {
+            font-size: 11px;
+        }
+
+        .note {
+            margin: 32px 0 0;
+            text-align: center;
+            font-size: 10px;
+            line-height: 1.5;
+        }
+
+        /* Browser Print */
+
+        @media print {
+            html,
+            body {
+                background: #fff;
+            }
+
+            .toolbar {
+                display: none !important;
+            }
+
+            .sheet {
+                width: 100%;
+                min-height: 273mm;
+                margin: 0;
+                padding: 12mm 10mm;
+                box-shadow: none;
+            }
+        }
+
+        /* Mobile */
+
+        @media (max-width: 800px) {
+            .sheet {
+                width: 100%;
+                min-height: 0;
+                padding: 20px;
+            }
+
+            .top-left {
+                width: 15%;
+            }
+
+            .top-center {
+                width: 65%;
+            }
+
+            .top-right {
+                width: 20%;
+            }
+
+            .qr-wrap,
+            .qr-wrap svg {
+                width: 65px;
+                height: 65px;
+            }
+
+            .barcode-wrap {
+                display: none;
+            }
+
+            .gov {
+                font-size: 12px;
+            }
+
+            .heading-sub {
+                font-size: 10px;
+            }
+
+            .row-2col {
+                display: block;
+            }
+
+            .field {
+                display: block;
+                width: 100%;
+                margin-bottom: 8px;
+            }
+
+            .field-inner {
+                display: table;
+            }
+
+            .signatures {
+                margin-top: 35px;
+            }
+        }
+
+        /* PDF-specific styles */
+
+        @if($isPdf)
+            @page {
+                size: A4 portrait;
+                margin: 10mm;
+            }
+
+            html,
+            body {
+                margin: 0;
+                padding: 0;
+                background: #fff;
+                font-family: hindsiliguri, sans-serif;
+                font-size: 9.5pt;
+            }
+
+            .toolbar {
+                display: none !important;
+            }
+
+            .sheet {
+                width: 100%;
+                min-height: 0;
+                margin: 0;
+                padding: 5mm 3mm;
+                box-shadow: none;
+                overflow: visible;
+            }
+
+            .watermark-image {
+                width: 330px;
+                height: 330px;
+                margin-left: -165px;
+                margin-top: -165px;
+                opacity: .10;
+            }
+
+            .top-left {
+                width: 18%;
+                padding-top: 22px;
+            }
+
+            .top-center {
+                width: 57%;
+            }
+
+            .top-right {
+                width: 25%;
+                padding-top: 34px;
+            }
+
+            .qr-wrap,
+            .qr-wrap svg {
+                width: 78px;
+                height: 78px;
+            }
+
+            .barcode-wrap,
+            .barcode-wrap svg {
+                width: 145px;
+                height: 40px;
+            }
+
+            .logo-image {
+                width: 58px;
+                height: 58px;
+                margin-bottom: 5px;
+            }
+
+            .gov {
+                font-size: 10pt;
+            }
+
+            .heading-sub {
+                font-size: 8pt;
+            }
+
+            .cert-title {
+                margin-top: 8px;
+                font-size: 12pt;
+            }
+
+            .meta {
+                margin-top: 17px;
+                margin-bottom: 20px;
+                font-size: 8.5pt;
+            }
+
+            .meta-value {
+                font-size: 9pt;
+            }
+
+            .details {
+                font-size: 8.5pt;
+                line-height: 1.45;
+            }
+
+            .row-2col {
+                margin-bottom: 9px;
+            }
+
+            .field {
+                padding-right: 5px;
+            }
+
+            .label {
+                width: 82px;
+            }
+
+            .eng-label .label {
+                width: 85px;
+            }
+
+            .signatures {
+                margin-top: 38px;
+                padding-top: 10px;
+            }
+
+            .sig {
+                font-size: 9pt;
+            }
+
+            .sig-title {
+                font-size: 10pt;
+            }
+
+            .sig-sub {
+                font-size: 8pt;
+            }
+
+            .note {
+                margin-top: 20px;
+                font-size: 7.5pt;
+            }
+        @endif
+
     </style>
 </head>
 
 <body>
 
-    <!-- Toolbar -->
-    <div class="toolbar">
+    @if(!$isPdf)
+        <div class="toolbar">
+            <button type="button" onclick="window.print()">
+                Print Certificate
+            </button>
 
-        <button type="button" id="downloadPdfBtn">
-            Download PDF
-        </button>
-
-        <button type="button" onclick="window.print()">
-            Print Certificate
-        </button>
-
-    </div>
+            <button
+                type="button"
+                id="downloadPdfBtn"
+                onclick="window.location.href='{{ route('citizenships.download', $citizenship) }}'">
+                Download PDF
+            </button>
+        </div>
+    @endif
 
     <main class="sheet">
 
-        <!-- Watermark -->
-        <img class="watermark-image" src="{{ asset('assets/images/watermark.png') }}" alt="Watermark">
+        @if(file_exists($watermarkPath))
+            <img
+                class="watermark-image"
+                src="{{ $isPdf ? $watermarkPath : asset('assets/images/watermark.png') }}"
+                alt="Watermark"
+            >
+        @endif
 
-        <!-- Header -->
-        <header class="top">
+        <div class="certificate-content">
 
-            <!-- QR Code -->
-            <div class="qr-wrap">
+            <!-- Certificate Header -->
 
-                <img src="data:image/svg+xml;base64,{{ base64_encode(
-                        \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')
-                            ->size(220)
-                            ->margin(1)
-                            ->generate(route('citizenships.verify', $citizenship->verification_token))
-                    ) }}" alt="Certificate Verification QR Code">
+            <header class="top">
 
-            </div>
-
-            <!-- Heading -->
-            <div class="heading">
-
-                <img class="logo-image" src="{{ asset('assets/images/logo.png') }}" alt="Logo">
-
-                <div class="gov">
-                    Government of the People's Republic of Bangladesh
+                <div class="top-left">
+                    <div class="qr-wrap">
+                        {!! $qrCodeSvg !!}
+                    </div>
                 </div>
 
-                <div class="sub">
+                <div class="top-center">
 
-                    Office of the Chairman, Union Parishad<br>
+                    @if(file_exists($logoPath))
+                        <img
+                            class="logo-image"
+                            src="{{ $isPdf ? $logoPath : asset('assets/images/logo.png') }}"
+                            alt="Union Parishad Logo"
+                        >
+                    @endif
 
-                    {{ $union?->name ?? '' }} Union Parishad<br>
+                    <div class="gov">
+                        Government of the People's Republic of Bangladesh
+                    </div>
 
-                    {{ $upazila?->name ?? '' }},
-                    {{ $district?->name ?? '' }}
+                    <div class="heading-sub">
+                        Office of the Chairman, Union Parishad<br>
+                        {{ $union?->name ?? '' }} Union Parishad<br>
+                        {{ $upazila?->name ?? '' }},
+                        {{ $district?->name ?? '' }}
+                    </div>
 
-                </div>
-
-                <div class="rule">
-                    Citizenship Certificate
-                </div>
-
-                <div class="cert" style="white-space: nowrap; text-align: center;">
-
-                    <span class="bangla">
-                        নাগরিকত্ব সনদ
-                    </span>
-
-                    /
-
-                    <span>
-                        Citizenship Certificate
-                    </span>
+                    <div class="cert-title">
+                        <span class="bangla">নাগরিকত্ব সনদ</span>
+                        /
+                        <span class="english">Citizenship Certificate</span>
+                    </div>
 
                 </div>
 
-            </div>
-
-            <!-- Barcode -->
-            <div class="barcode-wrap">
-                <svg id="citizenshipBarcode"></svg>
-            </div>
-
-        </header>
-
-
-        <!-- Registration Information -->
-        <section class="meta">
-
-            <div class="meta-item">
-
-                <span class="meta-label">
-                    Date of Registration
-                </span>
-
-                <span class="meta-value">
-                    {{ $citizenship->created_at?->format('d/m/Y') ?? '—' }}
-                </span>
-
-            </div>
-
-            <div class="meta-item center">
-
-                <span class="meta-label">
-                    Certificate Number
-                </span>
-
-                <span class="meta-value" style="font-weight: bold;">
-                    {{ $citizenship->certificate_no ?? '—' }}
-                </span>
-
-            </div>
-
-            <div class="meta-item right">
-
-                <span class="meta-label">
-                    Date of Issuance
-                </span>
-
-                <span class="meta-value">
-                    {{ $citizenship->issuance_date?->format('d/m/Y') ?? '—' }}
-                </span>
-
-            </div>
-
-        </section>
-
-
-        <!-- Citizenship Details -->
-        <section class="details">
-
-            <!-- Applicant Name -->
-            <div class="row-2col">
-
-                <div class="field">
-
-                    <span class="label bangla">
-                        নাম
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value bangla">
-                        {{ $citizenship->applicant_name_bengali ?: $citizenship->applicant_name }}
-                    </span>
-
+                <div class="top-right">
+                    <div class="barcode-wrap">
+                        {!! $barcodeSvg !!}
+                    </div>
                 </div>
 
-                <div class="field eng-label">
+            </header>
 
-                    <span class="label">
-                        Name
+            <!-- Certificate Meta -->
+
+            <section class="meta">
+
+                <div class="meta-item">
+                    <span class="meta-label english">
+                        Date of Registration
                     </span>
 
-                    <span class="colon">:</span>
-
-                    <span class="value">
-                        {{ $citizenship->applicant_name }}
+                    <span class="meta-value english">
+                        {{ $registrationDate }}
                     </span>
-
                 </div>
 
-            </div>
-
-
-            <!-- Father -->
-            <div class="row-2col">
-
-                <div class="field">
-
-                    <span class="label bangla">
-                        পিতার নাম
+                <div class="meta-item center">
+                    <span class="meta-label english">
+                        Certificate Number
                     </span>
 
-                    <span class="colon">:</span>
-
-                    <span class="value bangla">
-                        {{ $citizenship->father_name_bengali ?: $citizenship->father_name }}
+                    <span class="meta-value english">
+                        {{ $citizenship->certificate_no ?? '—' }}
                     </span>
-
                 </div>
 
-                <div class="field eng-label">
-
-                    <span class="label">
-                        Father's Name
+                <div class="meta-item right">
+                    <span class="meta-label english">
+                        Date of Issuance
                     </span>
 
-                    <span class="colon">:</span>
-
-                    <span class="value">
-                        {{ $citizenship->father_name }}
+                    <span class="meta-value english">
+                        {{ $issuanceDate }}
                     </span>
-
                 </div>
 
-            </div>
+            </section>
 
+            <!-- Certificate Details -->
 
-            <!-- Mother -->
-            <div class="row-2col">
+            <section class="details">
 
-                <div class="field">
+                @php
+                    $fields = [
+                        [
+                            'বাংলা নাম',
+                            'Name',
+                            $citizenship->applicant_name_bengali ?: $citizenship->applicant_name,
+                            $citizenship->applicant_name,
+                        ],
+                        [
+                            'পিতার নাম',
+                            "Father's Name",
+                            $citizenship->father_name_bengali ?: $citizenship->father_name,
+                            $citizenship->father_name,
+                        ],
+                        [
+                            'মাতার নাম',
+                            "Mother's Name",
+                            $citizenship->mother_name_bengali ?: $citizenship->mother_name,
+                            $citizenship->mother_name,
+                        ],
+                    ];
 
-                    <span class="label bangla">
-                        মাতার নাম
-                    </span>
+                    if ($citizenship->spouse_name || $citizenship->spouse_name_bengali) {
+                        $fields[] = [
+                            'স্বামী/স্ত্রীর নাম',
+                            'Spouse Name',
+                            $citizenship->spouse_name_bengali ?: $citizenship->spouse_name,
+                            $citizenship->spouse_name ?: '—',
+                        ];
+                    }
 
-                    <span class="colon">:</span>
+                    $fields = array_merge($fields, [
+                        ['জন্ম তারিখ', 'Date of Birth', $dobFormatted, $dobFormatted],
+                        ['লিঙ্গ', 'Gender', $genderBn, $citizenship->gender ?: '—'],
+                        ['ধর্ম', 'Religion', $citizenship->religion ?: '—', $citizenship->religion ?: '—'],
+                        ['পেশা', 'Occupation', $citizenship->occupation ?: '—', $citizenship->occupation ?: '—'],
+                        ['জাতীয়তা', 'Nationality', $nationalityBn, $citizenship->nationality ?: '—'],
+                        ['জাতীয় পরিচয়পত্র নং', 'NID Number', $citizenship->nid_number ?: '—', $citizenship->nid_number ?: '—'],
+                        ['জন্ম নিবন্ধন নং', 'Birth Reg. No.', $citizenship->birth_reg_no ?: '—', $citizenship->birth_reg_no ?: '—'],
+                        ['মোবাইল', 'Mobile', $citizenship->mobile ?: '—', $citizenship->mobile ?: '—'],
+                        ['স্থায়ী ঠিকানা', 'Permanent Address', implode(', ', $permanentAddressBn) ?: '—', implode(', ', $permanentAddressEn) ?: '—'],
+                    ]);
+                @endphp
 
-                    <span class="value bangla">
-                        {{ $citizenship->mother_name_bengali ?: $citizenship->mother_name }}
-                    </span>
+                @foreach($fields as $field)
+                    <div class="row-2col">
+                        <div class="field">
+                            <div class="field-inner">
+                                <span class="label bangla">{{ $field[0] }}</span>
+                                <span class="colon">:</span>
+                                <span class="value bangla">{{ $field[2] }}</span>
+                            </div>
+                        </div>
 
+                        <div class="field eng-label">
+                            <div class="field-inner">
+                                <span class="label english">{{ $field[1] }}</span>
+                                <span class="colon">:</span>
+                                <span class="value english">{{ $field[3] }}</span>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+
+            </section>
+
+            <!-- Signatures -->
+
+            <section class="signatures">
+
+                <div class="sig">
+                    <div class="sig-title english">
+                        Seal &amp; Signature
+                    </div>
+
+                    <div class="sig-sub english">
+                        Assistant to Chairman
+                    </div>
+
+                    <div class="sig-sub english">
+                        (Preparation, Verification)
+                    </div>
                 </div>
 
-                <div class="field eng-label">
+                <div class="sig">
+                    <div class="sig-title english">
+                        Seal &amp; Signature
+                    </div>
 
-                    <span class="label">
-                        Mother's Name
-                    </span>
+                    <div class="sig-sub english">
+                        Chairman
+                    </div>
 
-                    <span class="colon">:</span>
-
-                    <span class="value">
-                        {{ $citizenship->mother_name }}
-                    </span>
-
+                    <div class="sig-sub english">
+                        {{ $union?->name ?? 'Union Parishad' }}
+                    </div>
                 </div>
 
-            </div>
+            </section>
 
+            <!-- Footer -->
 
-            <!-- Spouse -->
-            @if($citizenship->spouse_name || $citizenship->spouse_name_bengali)
+            <p class="note english">
+                This certificate is issued by the Union Parishad.
+                To verify this certificate, please scan the above QR Code or Barcode.
+            </p>
 
-            <div class="row-2col">
-
-                <div class="field">
-
-                    <span class="label bangla">
-                        স্বামী/স্ত্রীর নাম
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value bangla">
-                        {{ $citizenship->spouse_name_bengali ?: $citizenship->spouse_name }}
-                    </span>
-
-                </div>
-
-                <div class="field eng-label">
-
-                    <span class="label">
-                        Spouse Name
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value">
-                        {{ $citizenship->spouse_name ?? '—' }}
-                    </span>
-
-                </div>
-
-            </div>
-
-            @endif
-
-
-            <!-- Date of Birth -->
-            <div class="row-2col">
-
-                <div class="field">
-
-                    <span class="label bangla">
-                        জন্ম তারিখ
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value">
-                        {{ $citizenship->dob?->format('d/m/Y') ?? '—' }}
-                    </span>
-
-                </div>
-
-                <div class="field eng-label">
-
-                    <span class="label">
-                        Date of Birth
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value">
-                        {{ $citizenship->dob?->format('d/m/Y') ?? '—' }}
-                    </span>
-
-                </div>
-
-            </div>
-
-
-            <!-- Gender -->
-            <div class="row-2col">
-
-                <div class="field">
-
-                    <span class="label bangla">
-                        লিঙ্গ
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value bangla">
-
-                        @switch($citizenship->gender)
-                        @case('Male')
-                        পুরুষ
-                        @break
-
-                        @case('Female')
-                        মহিলা
-                        @break
-
-                        @case('Other')
-                        অন্যান্য
-                        @break
-
-                        @default
-                        —
-                        @endswitch
-
-                    </span>
-
-                </div>
-
-                <div class="field eng-label">
-
-                    <span class="label">
-                        Gender
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value">
-                        {{ $citizenship->gender ?? '—' }}
-                    </span>
-
-                </div>
-
-            </div>
-
-
-            <!-- Religion -->
-            <div class="row-2col">
-
-                <div class="field">
-
-                    <span class="label bangla">
-                        ধর্ম
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value bangla">
-                        {{ $citizenship->religion ?? '—' }}
-                    </span>
-
-                </div>
-
-                <div class="field eng-label">
-
-                    <span class="label">
-                        Religion
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value">
-                        {{ $citizenship->religion ?? '—' }}
-                    </span>
-
-                </div>
-
-            </div>
-
-
-            <!-- Occupation -->
-            <div class="row-2col">
-
-                <div class="field">
-
-                    <span class="label bangla">
-                        পেশা
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value bangla">
-                        {{ $citizenship->occupation ?? '—' }}
-                    </span>
-
-                </div>
-
-                <div class="field eng-label">
-
-                    <span class="label">
-                        Occupation
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value">
-                        {{ $citizenship->occupation ?? '—' }}
-                    </span>
-
-                </div>
-
-            </div>
-
-
-            <!-- Nationality -->
-            <div class="row-2col">
-
-                <div class="field">
-
-                    <span class="label bangla">
-                        জাতীয়তা
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value bangla">
-                        {{ $citizenship->nationality === 'Bangladeshi' ? 'বাংলাদেশী' : ($citizenship->nationality ?? '—') }}
-                    </span>
-
-                </div>
-
-                <div class="field eng-label">
-
-                    <span class="label">
-                        Nationality
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value">
-                        {{ $citizenship->nationality ?? '—' }}
-                    </span>
-
-                </div>
-
-            </div>
-
-
-            <!-- NID -->
-            <div class="row-2col">
-
-                <div class="field">
-
-                    <span class="label bangla">
-                        জাতীয় পরিচয়পত্র নং
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value">
-                        {{ $citizenship->nid_number ?? '—' }}
-                    </span>
-
-                </div>
-
-                <div class="field eng-label">
-
-                    <span class="label">
-                        NID Number
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value">
-                        {{ $citizenship->nid_number ?? '—' }}
-                    </span>
-
-                </div>
-
-            </div>
-
-
-            <!-- Birth Registration -->
-            <div class="row-2col">
-
-                <div class="field">
-
-                    <span class="label bangla">
-                        জন্ম নিবন্ধন নং
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value">
-                        {{ $citizenship->birth_reg_no ?? '—' }}
-                    </span>
-
-                </div>
-
-                <div class="field eng-label">
-
-                    <span class="label">
-                        Birth Reg. No.
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value">
-                        {{ $citizenship->birth_reg_no ?? '—' }}
-                    </span>
-
-                </div>
-
-            </div>
-
-
-            <!-- Mobile -->
-            <div class="row-2col">
-
-                <div class="field">
-
-                    <span class="label bangla">
-                        মোবাইল
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value">
-                        {{ $citizenship->mobile ?? '—' }}
-                    </span>
-
-                </div>
-
-                <div class="field eng-label">
-
-                    <span class="label">
-                        Mobile
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value">
-                        {{ $citizenship->mobile ?? '—' }}
-                    </span>
-
-                </div>
-
-            </div>
-
-
-            <!-- Permanent Address -->
-            <div class="row-2col">
-
-                <div class="field">
-
-                    <span class="label bangla">
-                        স্থায়ী ঠিকানা
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value bangla">
-
-                        @php
-                        $permanentAddressBn = [];
-
-                        if ($division?->name_bn) {
-                        $permanentAddressBn[] = 'বিভাগ: ' . $division->name_bn;
-                        }
-
-                        if ($district?->name_bn) {
-                        $permanentAddressBn[] = 'জেলা: ' . $district->name_bn;
-                        }
-
-                        if ($upazila?->name_bn) {
-                        $permanentAddressBn[] = 'উপজেলা: ' . $upazila->name_bn;
-                        }
-
-                        if ($union?->name_bn) {
-                        $permanentAddressBn[] = 'ইউনিয়ন: ' . $union->name_bn;
-                        }
-
-                        if ($citizenship->ward) {
-                        $permanentAddressBn[] = 'ওয়ার্ড: ' . $citizenship->ward;
-                        }
-
-                        if ($citizenship->village_bengali) {
-                        $permanentAddressBn[] = 'গ্রাম: ' . $citizenship->village_bengali;
-                        }
-
-                        if ($citizenship->holding_no) {
-                        $permanentAddressBn[] = 'হোল্ডিং নং: ' . $citizenship->holding_no;
-                        }
-
-                        if ($citizenship->post_office) {
-                        $permanentAddressBn[] = 'ডাকঘর: ' . $citizenship->post_office;
-                        }
-                        @endphp
-
-                        {{ implode(', ', $permanentAddressBn) }}
-
-                    </span>
-
-                </div>
-
-
-                <div class="field eng-label">
-
-                    <span class="label">
-                        Permanent Address
-                    </span>
-
-                    <span class="colon">:</span>
-
-                    <span class="value">
-
-                        @php
-                        $permanentAddressEn = [];
-
-                        if ($division?->name) {
-                        $permanentAddressEn[] = 'Division: ' . $division->name;
-                        }
-
-                        if ($district?->name) {
-                        $permanentAddressEn[] = 'District: ' . $district->name;
-                        }
-
-                        if ($upazila?->name) {
-                        $permanentAddressEn[] = 'Upazila: ' . $upazila->name;
-                        }
-
-                        if ($union?->name) {
-                        $permanentAddressEn[] = 'Union: ' . $union->name;
-                        }
-
-                        if ($citizenship->ward) {
-                        $permanentAddressEn[] = 'Ward: ' . $citizenship->ward;
-                        }
-
-                        if ($citizenship->village) {
-                        $permanentAddressEn[] = 'Village: ' . $citizenship->village;
-                        }
-
-                        if ($citizenship->holding_no) {
-                        $permanentAddressEn[] = 'Holding No.: ' . $citizenship->holding_no;
-                        }
-
-                        if ($citizenship->post_office) {
-                        $permanentAddressEn[] = 'Post Office: ' . $citizenship->post_office;
-                        }
-
-                        if ($citizenship->post_code) {
-                        $permanentAddressEn[] = 'Post Code: ' . $citizenship->post_code;
-                        }
-                        @endphp
-
-                        {{ implode(', ', $permanentAddressEn) }}
-
-                    </span>
-
-                </div>
-
-            </div>
-
-
-        </section>
-
-
-        <!-- Signatures -->
-        <section class="signatures">
-
-            <div class="sig">
-
-                <div class="sig-title">
-                    Seal &amp; Signature
-                </div>
-
-                <div class="sig-sub">
-                    Assistant to Chairman
-                </div>
-
-                <div class="sig-sub">
-                    (Preparation, Verification)
-                </div>
-
-            </div>
-
-
-            <div class="sig">
-
-                <div class="sig-title">
-                    Seal &amp; Signature
-                </div>
-
-                <div class="sig-sub">
-                    Chairman
-                </div>
-
-                <div class="sig-sub">
-                    {{ $union?->name ?? 'Union Parishad' }}
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- Footer -->
-        <p class="note">
-
-            This certificate is issued by the Union Parishad.
-            To verify this certificate, please scan the above QR Code or Barcode.
-
-        </p>
+        </div>
 
     </main>
 
-
-    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-
-    @php
-    $certificateNumberForBarcode = $citizenship->certificate_no ?? '';
-    @endphp
-
-    <script>
-    document.addEventListener('DOMContentLoaded', function() {
-
-        const certificateNumber = @json($certificateNumberForBarcode);
-
-        if (certificateNumber && typeof JsBarcode !== 'undefined') {
-            JsBarcode("#citizenshipBarcode", certificateNumber, {
-                format: "CODE128",
-                width: 2,
-                height: 44,
-                displayValue: false,
-                margin: 0,
-                background: "#ffffff",
-                lineColor: "#000000"
-            });
-        }
-
-    });
-    </script>
-
 </body>
-
 </html>

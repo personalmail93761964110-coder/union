@@ -2,8 +2,9 @@
 <html lang="en">
 
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Birth Registration {{ $birth->birth_reg_no }}</title>
 
     <style>
@@ -123,14 +124,17 @@
         margin: 0 auto 10px;
     }
 
-    .heading .gov {
-        font-family: "Times New Roman", serif;
-        margin: 0 0 6px;
-        color: #000;
-        font-size: 19.5px;
-        font-weight: 500;
-        letter-spacing: .2px;
-    }
+
+.heading .gov {
+    font-family: "Times New Roman", serif;
+    margin: 0 0 6px;
+    color: #000;
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: .2px;
+    white-space: nowrap;
+}
+
 
     .heading .sub {
         font-family: Arial, sans-serif;
@@ -319,9 +323,10 @@
             display: none;
         }
 
-        .heading .gov {
-            font-size: 13px;
-        }
+       .heading .gov {
+    font-size: 11px;
+    white-space: nowrap;
+}
 
         .heading .sub,
         .heading .cert {
@@ -701,7 +706,8 @@
                         }
 
                         if ($birth->address_bengali) {
-                        $permanentAddressBn[] = 'বাড়ি/হোল্ডিং নম্বর: ' . $birth->address_bengali;
+                        $permanentAddressBn[] = 'বাড়ি/হোল্ডিং নম্বর: ' .
+                        $birth->address_bengali;
                         }
                         @endphp
 
@@ -780,7 +786,7 @@
 
     <script>
     document.addEventListener('DOMContentLoaded', function() {
-        const registrationNumber = @json($birth - > birth_reg_no ?? '');
+        const registrationNumber = @json($birth->birth_reg_no ?? '');
 
         if (registrationNumber && typeof JsBarcode !== 'undefined') {
             JsBarcode('#birthBarcode', registrationNumber, {

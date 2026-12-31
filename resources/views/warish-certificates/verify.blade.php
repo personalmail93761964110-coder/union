@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>Warish Certificate Verification</title>
+    <title>Warish Certificate Verification | {{ config('app.name') }}</title>
 
     <style>
     * {
@@ -65,6 +65,7 @@
         padding: 13px 8px;
         border-bottom: 1px solid #eee;
         font-size: 14px;
+        vertical-align: top;
     }
 
     .details td:first-child {
@@ -72,29 +73,12 @@
         font-weight: bold;
     }
 
-    .heirs-table {
-        width: 100%;
-        border-collapse: collapse;
-        margin-top: 15px;
-    }
-
-    .heirs-table th,
-    .heirs-table td {
-        border: 1px solid #ddd;
-        padding: 9px 6px;
-        text-align: left;
-        font-size: 13px;
-    }
-
-    .heirs-table th {
-        background: #f3f4f6;
-    }
-
     .footer {
         text-align: center;
         margin-top: 25px;
         color: #777;
         font-size: 12px;
+        line-height: 1.7;
     }
 
     @media(max-width:500px) {
@@ -119,104 +103,107 @@
     <div class="container">
 
         <div class="header">
-            <h2>Warish Certificate Verification</h2>
-            <p>Government of the People's Republic of Bangladesh</p>
+
+            <h2>ওয়ারিশ সনদ যাচাই</h2>
+
+            <p>Warish Certificate Verification</p>
+
+            <p style="margin-top:8px;">
+                {{ config('app.name') }}
+            </p>
+
         </div>
 
         <div class="status">
-            ✓ Certificate Record Found
+            ✓ CERTIFICATE RECORD VERIFIED
+            <br>
+            <small>সনদটি নিবন্ধন সিস্টেমে পাওয়া গেছে।</small>
         </div>
 
         <table class="details">
+
             <tr>
                 <td>Certificate Number</td>
-                <td>{{ $warishCertificate->certificate_no }}</td>
+                <td>
+                    {{ $warishCertificate->certificate_no ?? '—' }}
+                </td>
             </tr>
 
             <tr>
                 <td>Deceased Person</td>
-                <td>{{ $warishCertificate->deceased_name ?: '—' }}</td>
+                <td>
+                    {{ $warishCertificate->deceased_name ?? '—' }}
+                </td>
             </tr>
 
             <tr>
-                <td>Deceased Person (Bangla)</td>
-                <td>{{ $warishCertificate->deceased_name_bn ?: '—' }}</td>
-            </tr>
-
-            <tr>
-                <td>Father / Spouse Name</td>
-                <td>{{ $warishCertificate->deceased_father_name ?: '—' }}</td>
-            </tr>
-
-            <tr>
-                <td>Death Date</td>
-                <td>{{ $warishCertificate->death_date?->format('d/m/Y') ?? '—' }}</td>
-            </tr>
-
-            <tr>
-                <td>Death Registration No.</td>
-                <td>{{ $warishCertificate->deceased_death_reg_no ?: '—' }}</td>
+                <td>Deceased Person (বাংলা)</td>
+                <td>
+                    {{ $warishCertificate->deceased_name_bn ?? '—' }}
+                </td>
             </tr>
 
             <tr>
                 <td>Applicant Name</td>
-                <td>{{ $warishCertificate->applicant_name ?: '—' }}</td>
+                <td>
+                    {{ $warishCertificate->applicant_name ?? '—' }}
+                </td>
             </tr>
 
             <tr>
                 <td>Union Parishad</td>
-                <td>{{ $union->name ?? '—' }}</td>
+                <td>
+                    {{ $union->name ?? '—' }}
+                </td>
             </tr>
 
             <tr>
                 <td>Upazila</td>
-                <td>{{ $upazila->name ?? '—' }}</td>
+                <td>
+                    {{ $upazila->name ?? '—' }}
+                </td>
             </tr>
 
             <tr>
                 <td>District</td>
-                <td>{{ $district->name ?? '—' }}</td>
+                <td>
+                    {{ $district->name ?? '—' }}
+                </td>
             </tr>
 
             <tr>
                 <td>Issue Date</td>
-                <td>{{ $warishCertificate->issue_date?->format('d/m/Y') ?? '—' }}</td>
+                <td>
+                    {{ $warishCertificate->issue_date?->format('d/m/Y') ?? '—' }}
+                </td>
             </tr>
 
             <tr>
-                <td>Status</td>
-                <td>{{ ucfirst($warishCertificate->status) }}</td>
+                <td>Certificate Status</td>
+                <td>
+                    {{ ucfirst($warishCertificate->status ?? 'Unknown') }}
+                </td>
             </tr>
-        </table>
 
-        <h4 style="margin-top:25px;">List of Heirs / ওয়ারিশগণের তালিকা</h4>
-
-        <table class="heirs-table">
-            <thead>
-                <tr>
-                    <th>SL</th>
-                    <th>Name</th>
-                    <th>Relationship</th>
-                    <th>Age</th>
-                    <th>Living Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach($warishCertificate->heirs ?? [] as $heir)
-                <tr>
-                    <td>{{ $loop->iteration }}</td>
-                    <td>{{ $heir['name_bn'] ?? $heir['name'] ?? '—' }}</td>
-                    <td>{{ $heir['relationship_bn'] ?? '—' }}</td>
-                    <td>{{ $heir['age'] ?? '—' }}</td>
-                    <td>{{ $heir['living_status'] ?? '—' }}</td>
-                </tr>
-                @endforeach
-            </tbody>
         </table>
 
         <div class="footer">
-            This verification confirms that a matching warish certificate
+
+            This verification confirms that a matching Warish Certificate
             record exists in the registration system.
+
+            <br>
+
+            For official confirmation, contact the issuing Union Parishad.
+
+            <br><br>
+
+            {{ config('app.name') }}
+
+            <br>
+
+            This is a computer-generated verification page.
+
         </div>
 
     </div>

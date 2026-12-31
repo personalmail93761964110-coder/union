@@ -9,12 +9,7 @@ use Illuminate\Support\Str;
 class TradeLicense extends Model
 {
     protected $fillable = [
-        'license_no',
-        'verification_token',
-        'issue_date',
-        'expiry_date',
         'license_fee',
-        'status',
 
         'applicant_name',
         'applicant_name_bengali',
@@ -52,7 +47,6 @@ class TradeLicense extends Model
         'business_address',
 
         'remarks',
-        'registered_by',
     ];
 
     protected function casts(): array
@@ -70,8 +64,15 @@ class TradeLicense extends Model
     protected static function booted(): void
     {
         static::creating(function (TradeLicense $tradeLicense) {
+
             if (empty($tradeLicense->verification_token)) {
-                $tradeLicense->verification_token = Str::random(64);
+                do {
+                    $token = Str::random(64);
+                } while (
+                    static::where('verification_token', $token)->exists()
+                );
+
+                $tradeLicense->verification_token = $token;
             }
 
             if (empty($tradeLicense->status)) {

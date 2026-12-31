@@ -9,11 +9,6 @@ use Illuminate\Support\Str;
 class WarishCertificate extends Model
 {
     protected $fillable = [
-        'certificate_no',
-        'verification_token',
-        'issue_date',
-        'status',
-
         // Deceased person
         'deceased_name',
         'deceased_name_bn',
@@ -46,6 +41,7 @@ class WarishCertificate extends Model
         'district_code',
         'upazila_code',
         'union_code',
+        'ward',
         'village',
         'village_bn',
         'post_office',
@@ -61,7 +57,6 @@ class WarishCertificate extends Model
         // Other
         'certificate_fee',
         'remarks',
-        'registered_by',
     ];
 
     protected function casts(): array
@@ -80,7 +75,16 @@ class WarishCertificate extends Model
         static::creating(function (WarishCertificate $certificate) {
 
             if (empty($certificate->verification_token)) {
-                $certificate->verification_token = Str::random(64);
+                do {
+                    $token = Str::random(64);
+                } while (
+                    static::where(
+                        'verification_token',
+                        $token
+                    )->exists()
+                );
+
+                $certificate->verification_token = $token;
             }
 
             if (empty($certificate->status)) {

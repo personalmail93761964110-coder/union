@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>Trade License Verification</title>
+    <title>Trade License Verification | {{ config('app.name') }}</title>
 
     <style>
     * {
@@ -56,7 +56,7 @@
         font-weight: bold;
     }
 
-    .status.expired {
+    .status.invalid {
         background: #fee2e2;
         color: #b91c1c;
         border-color: #fecaca;
@@ -71,6 +71,7 @@
         padding: 13px 8px;
         border-bottom: 1px solid #eee;
         font-size: 14px;
+        vertical-align: top;
     }
 
     .details td:first-child {
@@ -83,6 +84,7 @@
         margin-top: 25px;
         color: #777;
         font-size: 12px;
+        line-height: 1.6;
     }
 
     @media (max-width: 500px) {
@@ -93,6 +95,10 @@
         .container {
             padding: 18px;
             margin: 15px auto;
+        }
+
+        .details td:first-child {
+            width: 45%;
         }
     }
     </style>
@@ -105,24 +111,40 @@
     && $tradeLicense->expiry_date->lt(now()->startOfDay());
 
     $isRegistered = $tradeLicense->status === 'registered';
+
     $isValid = $isRegistered && !$isExpired;
     @endphp
 
     <div class="container">
 
         <div class="header">
+
             <h2>Trade License Verification</h2>
+
             <p>Government of the People's Republic of Bangladesh</p>
+
+            <p class="mt-2">
+                {{ config('app.name') }}
+            </p>
+
         </div>
 
-        <div class="status {{ !$isValid ? 'expired' : '' }}">
+        <div class="status {{ !$isValid ? 'invalid' : '' }}">
+
             @if ($isValid)
-            ✓ Trade License Record Found
+
+            ✓ TRADE LICENSE VERIFIED
+
             @elseif ($isExpired)
-            ✗ Trade License Expired
+
+            ✗ TRADE LICENSE EXPIRED
+
             @else
-            ✗ Trade License Not Active
+
+            ✗ TRADE LICENSE NOT ACTIVE
+
             @endif
+
         </div>
 
         <table class="details">
@@ -153,33 +175,8 @@
             </tr>
 
             <tr>
-                <td>Business Subcategory</td>
-                <td>{{ $tradeLicense->business_subcategory ?: '—' }}</td>
-            </tr>
-
-            <tr>
                 <td>Business Type</td>
                 <td>{{ $tradeLicense->business_type ?: '—' }}</td>
-            </tr>
-
-            <tr>
-                <td>Ownership Type</td>
-                <td>{{ $tradeLicense->ownership_type ?: '—' }}</td>
-            </tr>
-
-            <tr>
-                <td>Business Address</td>
-                <td>{{ $tradeLicense->business_address ?: '—' }}</td>
-            </tr>
-
-            <tr>
-                <td>Village</td>
-                <td>{{ $tradeLicense->village ?: '—' }}</td>
-            </tr>
-
-            <tr>
-                <td>Ward</td>
-                <td>{{ $tradeLicense->ward ?: '—' }}</td>
             </tr>
 
             <tr>
@@ -199,24 +196,44 @@
 
             <tr>
                 <td>Issue Date</td>
-                <td>{{ $tradeLicense->issue_date?->format('d/m/Y') ?? '—' }}</td>
+                <td>
+                    {{ $tradeLicense->issue_date?->format('d/m/Y') ?? '—' }}
+                </td>
             </tr>
 
             <tr>
                 <td>Expiry Date</td>
-                <td>{{ $tradeLicense->expiry_date?->format('d/m/Y') ?? '—' }}</td>
+                <td>
+                    {{ $tradeLicense->expiry_date?->format('d/m/Y') ?? '—' }}
+                </td>
             </tr>
 
             <tr>
                 <td>License Status</td>
-                <td>{{ ucfirst($tradeLicense->status ?? 'Unknown') }}</td>
+                <td>
+                    {{ ucfirst($tradeLicense->status ?? 'Unknown') }}
+                </td>
             </tr>
 
         </table>
 
         <div class="footer">
+
             This verification confirms that a matching trade license
             record exists in the registration system.
+
+            <br>
+
+            For official confirmation, contact the issuing Union Parishad.
+
+            <br><br>
+
+            {{ config('app.name') }}
+
+            <br>
+
+            This is a computer-generated verification page.
+
         </div>
 
     </div>

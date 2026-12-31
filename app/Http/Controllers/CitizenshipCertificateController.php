@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Http\Controllers;
 
 use App\Models\CitizenshipCertificate;
@@ -8,17 +7,38 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use Spatie\Browsershot\Browsershot;
+use Mpdf\Mpdf;
+use Mpdf\Config\ConfigVariables;
+use Mpdf\Config\FontVariables;
+use Mpdf\Output\Destination;
+use SimpleSoftwareIO\QrCode\Facades\QrCode;
+use Picqer\Barcode\BarcodeGenerator;
+use Picqer\Barcode\BarcodeGeneratorSVG;
+
 class CitizenshipCertificateController extends Controller
 {
     /**
-     * Citizenship Certificate List
+     * Verify record ownership.
+     */
+    private function authorizeCitizenshipOwner(
+        CitizenshipCertificate $citizenship
+    ): void {
+        abort_unless(
+            (int) $citizenship->registered_by === (int) auth()->id(),
+            403,
+            'আপনার এই Citizenship Certificate দেখার অনুমতি নেই।'
+        );
+    }
+
+    /**
+     * Citizenship Certificate List.
      */
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('search', ''));
 
         $citizenships = CitizenshipCertificate::with('registrar')
+            ->where('registered_by', auth()->id())
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('applicant_name', 'like', "%{$search}%")
@@ -40,7 +60,7 @@ class CitizenshipCertificateController extends Controller
     }
 
     /**
-     * Create Citizenship Certificate
+     * Create Citizenship Certificate.
      */
     public function create(Request $request): View
     {
@@ -87,31 +107,29 @@ class CitizenshipCertificateController extends Controller
     }
 
     /**
-     * Store Citizenship Certificate
-     *
-     * Registration and certificate number generation
-     * happen immediately after form submission.
+     * Store Citizenship Certificate.
      */
     public function store(Request $request): RedirectResponse
     {
+        abort_unless(auth()->check(), 401);
+
         $data = $this->validateCitizenship($request);
 
         $citizenship = DB::transaction(function () use ($data) {
+            $citizenship = new CitizenshipCertificate();
 
-            $data['registered_by'] = auth()->id();
-            $data['nationality'] = $data['nationality'] ?? 'Bangladeshi';
+            $citizenship->fill($data);
+            $citizenship->registered_by = auth()->id();
+            $citizenship->nationality = $data['nationality'] ?? 'Bangladeshi';
+            $citizenship->status = 'registered';
+            $citizenship->issuance_date = now()->toDateString();
 
-            // Direct registration - no pending or approval.
-            $data['status'] = 'registered';
-            $data['issuance_date'] = now()->toDateString();
+            $citizenship->certificate_no = null;
+            $citizenship->application_no = null;
 
-            // Generated after database ID is available.
-            $data['certificate_no'] = null;
-            $data['application_no'] = null;
+            $citizenship->save();
 
-            $citizenship = CitizenshipCertificate::create($data);
-
-            $certificateNumber = 'CIT-'
+            $citizenship->certificate_no = 'CIT-'
                 . now()->format('Y')
                 . '-'
                 . str_pad(
@@ -121,9 +139,7 @@ class CitizenshipCertificateController extends Controller
                     STR_PAD_LEFT
                 );
 
-            $citizenship->update([
-                'certificate_no' => $certificateNumber,
-            ]);
+            $citizenship->save();
 
             return $citizenship;
         });
@@ -137,10 +153,12 @@ class CitizenshipCertificateController extends Controller
     }
 
     /**
-     * Edit Citizenship Certificate
+     * Edit Citizenship Certificate.
      */
     public function edit(CitizenshipCertificate $citizenship): View
     {
+        $this->authorizeCitizenshipOwner($citizenship);
+
         $divisions = DB::table('divisions')
             ->orderBy('name')
             ->get();
@@ -175,88 +193,34 @@ class CitizenshipCertificateController extends Controller
     }
 
     /**
-     * Update Citizenship Certificate
+     * Update Citizenship Certificate.
      */
-    
-public function update(Request $request, CitizenshipCertificate $citizenship)
-{
-    $validated = $request->validate([
-        'applicant_name' => ['required', 'string', 'max:255'],
-        'applicant_name_bengali' => ['nullable', 'string', 'max:255'],
+    public function update(
+        Request $request,
+        CitizenshipCertificate $citizenship
+    ): RedirectResponse {
+        $this->authorizeCitizenshipOwner($citizenship);
 
-        'father_name' => ['nullable', 'string', 'max:255'],
-        'father_name_bengali' => ['nullable', 'string', 'max:255'],
+        $validated = $this->validateCitizenship($request);
 
-        'mother_name' => ['nullable', 'string', 'max:255'],
-        'mother_name_bengali' => ['nullable', 'string', 'max:255'],
+        $citizenship->fill($validated);
+        $citizenship->save();
 
-        'spouse_name' => ['nullable', 'string', 'max:255'],
-        'spouse_name_bengali' => ['nullable', 'string', 'max:255'],
-
-        'dob' => ['nullable', 'date'],
-        'gender' => ['nullable', 'in:Male,Female,Other'],
-        'marital_status' => ['nullable', 'in:Single,Married,Divorced,Widowed'],
-
-        'religion' => ['nullable', 'string', 'max:100'],
-        'occupation' => ['nullable', 'string', 'max:255'],
-        'nationality' => ['nullable', 'string', 'max:100'],
-
-        'nid_number' => ['nullable', 'string', 'max:50'],
-        'birth_reg_no' => ['nullable', 'string', 'max:50'],
-        'mobile' => ['nullable', 'string', 'max:30'],
-        'email' => ['nullable', 'email', 'max:255'],
-
-        'division_code' => [
-            'required',
-            Rule::exists('divisions', 'id'),
-        ],
-
-        'district_code' => [
-            'required',
-            Rule::exists('districts', 'id')
-                ->where('division_id', $request->division_code),
-        ],
-
-        'upazila_code' => [
-            'required',
-            Rule::exists('upazilas', 'id')
-                ->where('district_id', $request->district_code),
-        ],
-
-        'union_code' => [
-            'required',
-            Rule::exists('unions', 'id')
-                ->where('upazila_id', $request->upazila_code),
-        ],
-
-        'ward' => ['nullable', 'string', 'max:50'],
-        'village' => ['nullable', 'string', 'max:255'],
-        'village_bengali' => ['nullable', 'string', 'max:255'],
-        'post_office' => ['nullable', 'string', 'max:255'],
-        'post_code' => ['nullable', 'string', 'max:20'],
-        'holding_no' => ['nullable', 'string', 'max:50'],
-
-        'present_address' => ['nullable', 'string'],
-        'permanent_address' => ['nullable', 'string'],
-    ]);
-
-    // Only editable fields are updated.
-    // Certificate number, verification token, status,
-    // issuance date and registration information remain unchanged.
-
-    $citizenship->update($validated);
-
-    return redirect()
-        ->route('citizenships.index')
-        ->with('success', 'Citizenship certificate information updated successfully.');
-}
-
+        return redirect()
+            ->route('citizenships.index')
+            ->with(
+                'success',
+                'Citizenship certificate information updated successfully.'
+            );
+    }
 
     /**
-     * Show Citizenship Certificate Details
+     * Show Citizenship Certificate Details.
      */
     public function show(CitizenshipCertificate $citizenship): View
     {
+        $this->authorizeCitizenshipOwner($citizenship);
+
         $locations = $this->getLocations($citizenship);
 
         return view('citizenships.show', array_merge(
@@ -266,47 +230,194 @@ public function update(Request $request, CitizenshipCertificate $citizenship)
     }
 
     /**
-     * Print Citizenship Certificate
+     * Print Citizenship Certificate.
      */
     public function certificate(CitizenshipCertificate $citizenship): View
     {
+        $this->authorizeCitizenshipOwner($citizenship);
+
         $locations = $this->getLocations($citizenship);
+        $assets = $this->getCertificateAssets($citizenship);
 
         return view('citizenships.certificate', array_merge(
             compact('citizenship'),
-            $locations
+            $locations,
+            $assets,
+            ['isPdf' => false]
         ));
     }
 
     /**
-     * Download Citizenship Certificate PDF
+     * Download Citizenship Certificate PDF using mPDF.
      */
-    public function download(CitizenshipCertificate $citizenship)
-    {
-        $locations = $this->getLocations($citizenship);
+    
+/**
+ * Download Citizenship Certificate PDF using mPDF.
+ */
+public function download(CitizenshipCertificate $citizenship)
+{
+    $this->authorizeCitizenshipOwner($citizenship);
 
-        $html = view('citizenships.certificate', array_merge(
+    $locations = $this->getLocations($citizenship);
+    $assets = $this->getCertificateAssets($citizenship);
+
+    // Hind Siliguri Bengali font directory.
+    $fontDirectory = public_path('assets/fonts');
+
+    $regularFont = $fontDirectory . DIRECTORY_SEPARATOR
+        . 'HindSiliguri-Regular.ttf';
+
+    $boldFont = $fontDirectory . DIRECTORY_SEPARATOR
+        . 'HindSiliguri-Bold.ttf';
+
+    abort_unless(
+        file_exists($regularFont) && file_exists($boldFont),
+        500,
+        'Hind Siliguri Bengali font files were not found.'
+    );
+
+    // Create mPDF temporary directory.
+    $tempDirectory = storage_path('app/mpdf-temp');
+
+    if (!is_dir($tempDirectory)) {
+        mkdir($tempDirectory, 0775, true);
+    }
+
+    // Default mPDF font configuration.
+    $defaultConfig = (new ConfigVariables())->getDefaults();
+    $fontDirs = $defaultConfig['fontDir'];
+
+    $defaultFontConfig = (new FontVariables())->getDefaults();
+    $fontData = $defaultFontConfig['fontdata'];
+
+    // Register Hind Siliguri.
+    $fontData['hindsiliguri'] = [
+        'R' => 'HindSiliguri-Regular.ttf',
+        'B' => 'HindSiliguri-Bold.ttf',
+        'useOTL' => 0xFF,
+    ];
+
+    // Initialize mPDF.
+    $mpdf = new Mpdf([
+        'mode' => 'utf-8',
+        'format' => 'A4',
+        'orientation' => 'P',
+
+        'margin_left' => 10,
+        'margin_right' => 10,
+        'margin_top' => 10,
+        'margin_bottom' => 10,
+
+        'fontDir' => array_merge(
+            $fontDirs,
+            [$fontDirectory]
+        ),
+
+        'fontdata' => $fontData,
+
+        'default_font' => 'hindsiliguri',
+
+        'autoScriptToLang' => true,
+        'autoLangToFont' => true,
+
+        'tempDir' => $tempDirectory,
+    ]);
+
+    // Render certificate Blade template.
+    $html = view(
+        'citizenships.certificate',
+        array_merge(
             compact('citizenship'),
-            $locations
-        ))->render();
+            $locations,
+            $assets,
+            ['isPdf' => true]
+        )
+    )->render();
 
-        $pdf = Browsershot::html($html)
-            ->setNodeBinary('C:\Program Files\nodejs\node.exe')
-            ->setNpmBinary('C:\Program Files\nodejs\npm.cmd')
-            ->format('A4')
-            ->showBackground()
-            ->waitUntilNetworkIdle()
-            ->pdf();
+    $mpdf->WriteHTML($html);
 
-        return response($pdf, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="Citizenship-Certificate-'
-                . $citizenship->certificate_no . '.pdf"',
-        ]);
+    $filename = 'Citizenship-Certificate-'
+        . $citizenship->certificate_no
+        . '.pdf';
+
+    $pdfContent = $mpdf->Output(
+        $filename,
+        Destination::STRING_RETURN
+    );
+
+    return response($pdfContent, 200, [
+        'Content-Type' => 'application/pdf',
+        'Content-Disposition' => 'attachment; filename="'
+            . $filename
+            . '"',
+    ]);
+}
+
+
+    /**
+     * Generate QR Code and Barcode SVG.
+     */
+    private function getCertificateAssets(
+        CitizenshipCertificate $citizenship
+    ): array {
+        $verificationUrl = route(
+            'citizenships.verify',
+            $citizenship->verification_token
+        );
+
+        // QR Code SVG.
+        $qrCodeSvg = QrCode::format('svg')
+            ->size(220)
+            ->margin(1)
+            ->generate($verificationUrl);
+
+        // Remove XML declaration and DOCTYPE for mPDF compatibility.
+        $qrCodeSvg = preg_replace(
+            '/<\?xml.*?\?>/si',
+            '',
+            (string) $qrCodeSvg
+        );
+
+        $qrCodeSvg = preg_replace(
+            '/<!DOCTYPE.*?>/si',
+            '',
+            $qrCodeSvg
+        );
+
+        // Barcode SVG.
+        $barcodeSvg = '';
+
+        if (!empty($citizenship->certificate_no)) {
+            $generator = new BarcodeGeneratorSVG();
+
+            $barcodeSvg = $generator->getBarcode(
+                $citizenship->certificate_no,
+                BarcodeGenerator::TYPE_CODE_128,
+                2,
+                44
+            );
+
+            $barcodeSvg = preg_replace(
+                '/<\?xml.*?\?>/si',
+                '',
+                (string) $barcodeSvg
+            );
+
+            $barcodeSvg = preg_replace(
+                '/<!DOCTYPE.*?>/si',
+                '',
+                $barcodeSvg
+            );
+        }
+
+        return [
+            'qrCodeSvg' => $qrCodeSvg,
+            'barcodeSvg' => $barcodeSvg,
+        ];
     }
 
     /**
-     * Public Citizenship Certificate Verification
+     * Public Citizenship Certificate Verification.
      */
     public function verify(string $token): View
     {
@@ -324,12 +435,11 @@ public function update(Request $request, CitizenshipCertificate $citizenship)
     }
 
     /**
-     * Get Location Information
+     * Get Location Information.
      */
     private function getLocations(
         CitizenshipCertificate $citizenship
     ): array {
-
         return [
             'division' => DB::table('divisions')
                 ->where('id', $citizenship->division_code)
@@ -350,13 +460,11 @@ public function update(Request $request, CitizenshipCertificate $citizenship)
     }
 
     /**
-     * Shared Validation
+     * Shared Store and Update Validation.
      */
     private function validateCitizenship(Request $request): array
     {
         return $request->validate([
-
-            // Applicant Information
             'applicant_name' => [
                 'required',
                 'string',
@@ -369,7 +477,6 @@ public function update(Request $request, CitizenshipCertificate $citizenship)
                 'max:100',
             ],
 
-            // Parents Information
             'father_name' => [
                 'required',
                 'string',
@@ -394,7 +501,6 @@ public function update(Request $request, CitizenshipCertificate $citizenship)
                 'max:100',
             ],
 
-            // Spouse Information
             'spouse_name' => [
                 'nullable',
                 'string',
@@ -407,7 +513,6 @@ public function update(Request $request, CitizenshipCertificate $citizenship)
                 'max:100',
             ],
 
-            // Personal Information
             'dob' => [
                 'nullable',
                 'date',
@@ -442,7 +547,6 @@ public function update(Request $request, CitizenshipCertificate $citizenship)
                 'max:100',
             ],
 
-            // Identification
             'nid_number' => [
                 'nullable',
                 'string',
@@ -467,7 +571,6 @@ public function update(Request $request, CitizenshipCertificate $citizenship)
                 'max:255',
             ],
 
-            // Location Information
             'division_code' => [
                 'required',
                 'integer',
@@ -504,7 +607,6 @@ public function update(Request $request, CitizenshipCertificate $citizenship)
                     ),
             ],
 
-            // Address Information
             'ward' => [
                 'nullable',
                 'string',

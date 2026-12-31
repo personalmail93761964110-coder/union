@@ -49,11 +49,20 @@
         margin: 25px 0;
         padding: 14px;
         text-align: center;
+        border-radius: 6px;
+        font-weight: bold;
+    }
+
+    .status.valid {
         background: #e8f7ee;
         color: #147a48;
         border: 1px solid #b7e4c7;
-        border-radius: 6px;
-        font-weight: bold;
+    }
+
+    .status.inactive {
+        background: #fef2f2;
+        color: #b91c1c;
+        border: 1px solid #fecaca;
     }
 
     .details {
@@ -94,6 +103,10 @@
 
 <body>
 
+    @php
+    $isRegistered = ($characterCertificate->status ?? '') === 'registered';
+    @endphp
+
     <div class="container">
 
         <div class="header">
@@ -101,9 +114,15 @@
             <p>Government of the People's Republic of Bangladesh</p>
         </div>
 
-        <div class="status">
-            ✓ Certificate Record Found
+        @if($isRegistered)
+        <div class="status valid">
+            ✓ CERTIFICATE RECORD VERIFIED
         </div>
+        @else
+        <div class="status inactive">
+            ✗ CERTIFICATE IS NOT ACTIVE
+        </div>
+        @endif
 
         <table class="details">
 
@@ -113,73 +132,30 @@
             </tr>
 
             <tr>
-                <td>Name</td>
-                <td>
-                    {{ $characterCertificate->applicant_name ?: '—' }}
-                </td>
+                <td>Applicant Name</td>
+                <td>{{ $characterCertificate->applicant_name ?: '—' }}</td>
             </tr>
 
+            @if($characterCertificate->applicant_name_bn)
             <tr>
-                <td>Father's Name</td>
-                <td>
-                    {{ $characterCertificate->father_name ?: '—' }}
-                </td>
+                <td>নাম</td>
+                <td>{{ $characterCertificate->applicant_name_bn }}</td>
             </tr>
-
-            <tr>
-                <td>Mother's Name</td>
-                <td>
-                    {{ $characterCertificate->mother_name ?: '—' }}
-                </td>
-            </tr>
-
-            <tr>
-                <td>Gender</td>
-                <td>
-                    {{ $characterCertificate->gender ?: '—' }}
-                </td>
-            </tr>
-
-            <tr>
-                <td>Religion</td>
-                <td>
-                    {{ $characterCertificate->religion ?: '—' }}
-                </td>
-            </tr>
-
-            <tr>
-                <td>Village</td>
-                <td>
-                    {{ $characterCertificate->village ?: '—' }}
-                </td>
-            </tr>
-
-            <tr>
-                <td>Ward</td>
-                <td>
-                    {{ $characterCertificate->ward ?: '—' }}
-                </td>
-            </tr>
+            @endif
 
             <tr>
                 <td>Union</td>
-                <td>
-                    {{ $union->name ?? '—' }}
-                </td>
+                <td>{{ $union->name ?? '—' }}</td>
             </tr>
 
             <tr>
                 <td>Upazila</td>
-                <td>
-                    {{ $upazila->name ?? '—' }}
-                </td>
+                <td>{{ $upazila->name ?? '—' }}</td>
             </tr>
 
             <tr>
                 <td>District</td>
-                <td>
-                    {{ $district->name ?? '—' }}
-                </td>
+                <td>{{ $district->name ?? '—' }}</td>
             </tr>
 
             <tr>
@@ -189,11 +165,16 @@
                 </td>
             </tr>
 
+            <tr>
+                <td>Status</td>
+                <td>{{ ucfirst($characterCertificate->status ?? 'unknown') }}</td>
+            </tr>
+
         </table>
 
         <div class="footer">
-            This verification confirms that a matching record exists
-            in the registration system.
+            This verification confirms whether a matching certificate
+            record exists and is registered in the system.
         </div>
 
     </div>

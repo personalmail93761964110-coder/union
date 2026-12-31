@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 
 <head>
     <meta charset="UTF-8">
@@ -17,7 +17,7 @@
     }
 
     .verification-wrapper {
-        max-width: 850px;
+        max-width: 800px;
         margin: 45px auto;
         padding: 15px;
     }
@@ -118,11 +118,11 @@
                     </div>
 
                     <h5 class="mt-3 mb-1">
-                        This certificate is registered in the system.
+                        Certificate successfully verified.
                     </h5>
 
                     <p class="text-muted mb-0">
-                        এই নাগরিকত্ব সনদটি সিস্টেমে নিবন্ধিত।
+                        এই নাগরিকত্ব সনদটি নিবন্ধন সিস্টেমে পাওয়া গেছে।
                     </p>
 
                 </div>
@@ -137,13 +137,16 @@
 
                         <tr>
                             <td>Certificate Number</td>
-                            <td>{{ $citizenship->certificate_no }}</td>
+                            <td>
+                                {{ $citizenship->certificate_no ?? 'N/A' }}
+                            </td>
                         </tr>
 
                         <tr>
                             <td>Applicant Name</td>
                             <td>
-                                {{ $citizenship->applicant_name }}
+                                {{ $citizenship->applicant_name ?? 'N/A' }}
+
                                 @if($citizenship->applicant_name_bengali)
                                 <br>
                                 {{ $citizenship->applicant_name_bengali }}
@@ -152,87 +155,31 @@
                         </tr>
 
                         <tr>
-                            <td>Father's Name</td>
-                            <td>
-                                {{ $citizenship->father_name }}
-                                @if($citizenship->father_name_bengali)
-                                <br>
-                                {{ $citizenship->father_name_bengali }}
-                                @endif
-                            </td>
-                        </tr>
-
-                        <tr>
-                            <td>Mother's Name</td>
-                            <td>
-                                {{ $citizenship->mother_name }}
-                                @if($citizenship->mother_name_bengali)
-                                <br>
-                                {{ $citizenship->mother_name_bengali }}
-                                @endif
-                            </td>
-                        </tr>
-
-                        <tr>
-                            <td>Date of Birth</td>
-                            <td>
-                                {{ $citizenship->dob?->format('d/m/Y') ?? 'N/A' }}
-                            </td>
-                        </tr>
-
-                        <tr>
-                            <td>Gender</td>
-                            <td>{{ $citizenship->gender ?? 'N/A' }}</td>
-                        </tr>
-
-                        <tr>
                             <td>Nationality</td>
-                            <td>{{ $citizenship->nationality ?? 'N/A' }}</td>
-                        </tr>
-
-                        <tr>
-                            <td>Religion</td>
-                            <td>{{ $citizenship->religion ?? 'N/A' }}</td>
-                        </tr>
-
-                        <tr>
-                            <td>Occupation</td>
-                            <td>{{ $citizenship->occupation ?? 'N/A' }}</td>
-                        </tr>
-
-                        <tr>
-                            <td>Village</td>
                             <td>
-                                {{ $citizenship->village ?? 'N/A' }}
-                                @if($citizenship->village_bengali)
-                                ({{ $citizenship->village_bengali }})
-                                @endif
+                                {{ $citizenship->nationality ?? 'N/A' }}
                             </td>
-                        </tr>
-
-                        <tr>
-                            <td>Post Office</td>
-                            <td>{{ $citizenship->post_office ?? 'N/A' }}</td>
-                        </tr>
-
-                        <tr>
-                            <td>Post Code</td>
-                            <td>{{ $citizenship->post_code ?? 'N/A' }}</td>
                         </tr>
 
                         <tr>
                             <td>Union</td>
-                            <td>{{ $union?->name ?? 'N/A' }}</td>
+                            <td>
+                                {{ $union?->name ?? 'N/A' }}
+                            </td>
                         </tr>
 
                         <tr>
                             <td>Upazila</td>
-                            <td>{{ $upazila?->name ?? 'N/A' }}</td>
+                            <td>
+                                {{ $upazila?->name ?? 'N/A' }}
+                            </td>
                         </tr>
 
                         <tr>
                             <td>District</td>
-                            <td>{{ $district?->name ?? 'N/A' }}</td>
+                            <td>
+                                {{ $district?->name ?? 'N/A' }}
+                            </td>
                         </tr>
 
                         <tr>
@@ -246,7 +193,7 @@
                             <td>Registration Status</td>
                             <td>
                                 <span class="badge bg-success">
-                                    {{ ucfirst($citizenship->status) }}
+                                    {{ ucfirst($citizenship->status ?? 'Registered') }}
                                 </span>
                             </td>
                         </tr>
@@ -256,19 +203,28 @@
                 </div>
 
                 <div class="alert alert-info mt-4 mb-0">
+
                     <strong>Verification Notice:</strong>
-                    This information confirms that the certificate number
-                    exists in the registration system. For official
-                    confirmation, contact the issuing Union Parishad.
+
+                    <p class="mb-0 mt-1">
+                        This page confirms that the certificate number
+                        exists in the registration system. For official
+                        confirmation, contact the issuing Union Parishad.
+                    </p>
+
                 </div>
 
             </div>
 
             <div class="footer">
+
                 {{ config('app.name') }} |
                 Citizenship Certificate Verification
+
                 <br>
+
                 This is a computer-generated verification page.
+
             </div>
 
         </div>

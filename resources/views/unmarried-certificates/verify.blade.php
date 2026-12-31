@@ -26,8 +26,8 @@
     }
 
     .container {
-        max-width: 850px;
-        margin: 25px auto;
+        max-width: 750px;
+        margin: 35px auto;
         background: #fff;
         border-radius: 8px;
         box-shadow: 0 4px 25px rgba(0, 0, 0, .10);
@@ -56,7 +56,7 @@
     }
 
     .header p {
-        margin: 0;
+        margin: 5px 0 0;
         font-size: 14px;
     }
 
@@ -68,11 +68,20 @@
         text-align: center;
         padding: 15px;
         margin-bottom: 25px;
+        border-radius: 6px;
+        font-weight: bold;
+    }
+
+    .status.valid {
         background: #e8f7ee;
         color: #147a48;
         border: 1px solid #b7e4c7;
-        border-radius: 6px;
-        font-weight: bold;
+    }
+
+    .status.inactive {
+        background: #fef2f2;
+        color: #b91c1c;
+        border: 1px solid #fecaca;
     }
 
     .status span {
@@ -128,14 +137,17 @@
         line-height: 1.7;
     }
 
-    .back-btn {
+    .print-btn {
         display: inline-block;
         padding: 10px 18px;
-        margin-top: 20px;
+        margin-top: 22px;
         background: #147a48;
         color: white;
         text-decoration: none;
         border-radius: 5px;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
     }
 
     @media(max-width: 600px) {
@@ -163,7 +175,7 @@
             margin: 0;
         }
 
-        .back-btn {
+        .print-btn {
             display: none;
         }
     }
@@ -171,6 +183,10 @@
 </head>
 
 <body>
+
+    @php
+    $isRegistered = ($certificate->status ?? '') === 'registered';
+    @endphp
 
     <main class="container">
 
@@ -182,16 +198,23 @@
 
             <p>Union Parishad Certificate Verification System</p>
 
-            <p class="bangla">অবিবাহিত সনদপত্র যাচাই ব্যবস্থা</p>
+            <p>অবিবাহিত সনদপত্র যাচাই ব্যবস্থা</p>
 
         </header>
 
         <section class="content">
 
-            <div class="status">
-                ✓ Certificate Record Found
+            @if($isRegistered)
+            <div class="status valid">
+                ✓ CERTIFICATE RECORD VERIFIED
                 <span>সনদের তথ্য ডাটাবেজে পাওয়া গেছে</span>
             </div>
+            @else
+            <div class="status inactive">
+                ✗ CERTIFICATE IS NOT ACTIVE
+                <span>এই সনদটি বর্তমানে সক্রিয় নয়</span>
+            </div>
+            @endif
 
             <div class="section-title">
                 Certificate Information
@@ -202,8 +225,13 @@
                 <div class="item">
                     <span class="label">Certificate Number</span>
                     <span class="value">
-                        {{ $certificate->certificate_no ?? '—' }}
+                        {{ $certificate->certificate_no ?: '—' }}
                     </span>
+                </div>
+
+                <div class="item">
+                    <span class="label">Certificate Type</span>
+                    <span class="value">Unmarried Certificate</span>
                 </div>
 
                 <div class="item">
@@ -214,14 +242,9 @@
                 </div>
 
                 <div class="item">
-                    <span class="label">Certificate Type</span>
-                    <span class="value">Unmarried Certificate</span>
-                </div>
-
-                <div class="item">
                     <span class="label">Registration Status</span>
                     <span class="value">
-                        {{ ucfirst($certificate->status ?? 'registered') }}
+                        {{ ucfirst($certificate->status ?? 'unknown') }}
                     </span>
                 </div>
 
@@ -234,96 +257,35 @@
             <div class="details">
 
                 <div class="item">
-                    <span class="label">Applicant Name (English)</span>
+                    <span class="label">Applicant Name</span>
                     <span class="value">
                         {{ $certificate->applicant_name ?: '—' }}
                     </span>
                 </div>
 
                 <div class="item">
-                    <span class="label">আবেদনকারীর নাম (বাংলা)</span>
+                    <span class="label">আবেদনকারীর নাম</span>
                     <span class="value">
                         {{ $certificate->applicant_name_bn ?: '—' }}
-                    </span>
-                </div>
-
-                <div class="item">
-                    <span class="label">Father's Name</span>
-                    <span class="value">
-                        {{ $certificate->father_name ?: '—' }}
-                    </span>
-                </div>
-
-                <div class="item">
-                    <span class="label">পিতার নাম</span>
-                    <span class="value">
-                        {{ $certificate->father_name_bn ?: '—' }}
-                    </span>
-                </div>
-
-                <div class="item">
-                    <span class="label">Mother's Name</span>
-                    <span class="value">
-                        {{ $certificate->mother_name ?: '—' }}
-                    </span>
-                </div>
-
-                <div class="item">
-                    <span class="label">মাতার নাম</span>
-                    <span class="value">
-                        {{ $certificate->mother_name_bn ?: '—' }}
-                    </span>
-                </div>
-
-            </div>
-
-            <div class="section-title">
-                Address Information
-            </div>
-
-            <div class="details">
-
-                <div class="item">
-                    <span class="label">Village</span>
-                    <span class="value">
-                        {{ $certificate->village ?: '—' }}
-                    </span>
-                </div>
-
-                <div class="item">
-                    <span class="label">গ্রাম</span>
-                    <span class="value">
-                        {{ $certificate->village_bn ?: '—' }}
-                    </span>
-                </div>
-
-                <div class="item">
-                    <span class="label">Ward Number</span>
-                    <span class="value">
-                        {{ $certificate->ward ?: '—' }}
-                    </span>
-                </div>
-
-                <div class="item">
-                    <span class="label">Post Office</span>
-                    <span class="value">
-                        {{ $certificate->post_office ?: '—' }}
                     </span>
                 </div>
 
             </div>
 
             <div style="text-align:center;">
-                <a href="javascript:window.print()" class="back-btn">
+                <button type="button" class="print-btn" onclick="window.print()">
                     Print Verification
-                </a>
+                </button>
             </div>
 
         </section>
 
         <footer class="footer">
-            This verification information is retrieved from the Union Parishad database.
+            This verification information is retrieved from the
+            Union Parishad registration database.
+
             <br>
+
             সনদের তথ্য যাচাইয়ের জন্য ইউনিয়ন পরিষদের মূল রেকর্ড অনুসরণ করুন।
         </footer>
 

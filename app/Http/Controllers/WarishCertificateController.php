@@ -5,23 +5,39 @@ namespace App\Http\Controllers;
 use App\Models\WarishCertificate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
 use Spatie\Browsershot\Browsershot;
 
 class WarishCertificateController extends Controller
 {
-    public function index(Request $request)
+    /**
+     * Verify record ownership.
+     */
+    private function authorizeWarishOwner(
+        WarishCertificate $warishCertificate
+    ): void {
+        abort_unless(
+            (int) $warishCertificate->registered_by === (int) auth()->id(),
+            403,
+            'আপনার এই Warish Certificate দেখার অনুমতি নেই।'
+        );
+    }
+
+    /**
+     * Show only current admin's certificates.
+     */
+    public function index(Request $request): View
     {
+        $search = trim((string) $request->query('search', ''));
+
         $query = WarishCertificate::query()
             ->with('registrar')
+            ->where('registered_by', auth()->id())
             ->latest();
 
-        if ($request->filled('search')) {
-            $search = $request->search;
-
+        if ($search !== '') {
             $query->where(function ($q) use ($search) {
                 $q->where('certificate_no', 'like', "%{$search}%")
                     ->orWhere('deceased_name', 'like', "%{$search}%")
@@ -35,7 +51,10 @@ class WarishCertificateController extends Controller
         return view('warish-certificates.index', compact('certificates'));
     }
 
-    public function create()
+    /**
+     * Create form.
+     */
+    public function create(): View
     {
         return view(
             'warish-certificates.create',
@@ -43,11 +62,14 @@ class WarishCertificateController extends Controller
         );
     }
 
+    /**
+     * Store certificate.
+     */
     public function store(Request $request): RedirectResponse
     {
         $validated = $this->validateCertificate($request);
 
-        DB::transaction(function () use ($validated) {
+        $warishCertificate = DB::transaction(function () use ($validated) {
 
             $last = WarishCertificate::whereYear(
                 'created_at',
@@ -61,25 +83,37 @@ class WarishCertificateController extends Controller
                 ? ((int) substr($last->certificate_no, -6)) + 1
                 : 1;
 
-            $validated['certificate_no'] =
+            $certificateNumber =
                 'WC-' . now()->format('Y') . '-' .
                 str_pad($nextNumber, 6, '0', STR_PAD_LEFT);
 
-            $validated['verification_token'] = Str::random(64);
-            $validated['registered_by'] = Auth::id();
-            $validated['issue_date'] = now()->toDateString();
-            $validated['status'] = 'registered';
+            $warishCertificate = new WarishCertificate();
 
-            WarishCertificate::create($validated);
-        });
+            $warishCertificate->fill($validated);
+
+            // System-controlled fields.
+            $warishCertificate->certificate_no = $certificateNumber;
+            $warishCertificate->registered_by = auth()->id();
+            $warishCertificate->issue_date = now()->toDateString();
+            $warishCertificate->status = 'registered';
+
+            $warishCertificate->save();
+
+            return $warishCertificate;
+        }, 5);
 
         return redirect()
             ->route('warish-certificates.index')
             ->with('status', 'Warish certificate registered successfully.');
     }
 
-    public function edit(WarishCertificate $warishCertificate)
+    /**
+     * Edit form with ownership verification.
+     */
+    public function edit(WarishCertificate $warishCertificate): View
     {
+        $this->authorizeWarishOwner($warishCertificate);
+
         return view(
             'warish-certificates.edit',
             array_merge(
@@ -89,29 +123,33 @@ class WarishCertificateController extends Controller
         );
     }
 
+    /**
+     * Update certificate.
+     */
     public function update(
         Request $request,
         WarishCertificate $warishCertificate
     ): RedirectResponse {
 
+        $this->authorizeWarishOwner($warishCertificate);
+
         $validated = $this->validateCertificate($request);
 
-        unset(
-            $validated['certificate_no'],
-            $validated['verification_token'],
-            $validated['issue_date'],
-            $validated['status']
-        );
-
-        $warishCertificate->update($validated);
+        $warishCertificate->fill($validated);
+        $warishCertificate->save();
 
         return redirect()
             ->route('warish-certificates.index')
             ->with('status', 'Warish certificate updated successfully.');
     }
 
-    public function certificate(WarishCertificate $warishCertificate)
+    /**
+     * Show certificate after ownership verification.
+     */
+    public function certificate(WarishCertificate $warishCertificate): View
     {
+        $this->authorizeWarishOwner($warishCertificate);
+
         $locations = $this->certificateLocations($warishCertificate);
 
         return view(
@@ -123,8 +161,13 @@ class WarishCertificateController extends Controller
         );
     }
 
+    /**
+     * Download certificate after ownership verification.
+     */
     public function download(WarishCertificate $warishCertificate)
     {
+        $this->authorizeWarishOwner($warishCertificate);
+
         $locations = $this->certificateLocations($warishCertificate);
 
         $html = view(
@@ -146,16 +189,19 @@ class WarishCertificateController extends Controller
             ->waitUntilNetworkIdle()
             ->pdf();
 
-        return response($pdf)
-            ->header('Content-Type', 'application/pdf')
-            ->header(
-                'Content-Disposition',
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' =>
                 'attachment; filename="' .
-                $warishCertificate->certificate_no . '.pdf"'
-            );
+                $warishCertificate->certificate_no . '.pdf"',
+        ]);
     }
 
-    public function verify(string $token)
+    /**
+     * Public verification.
+     * No admin ownership check here.
+     */
+    public function verify(string $token): View
     {
         $warishCertificate = WarishCertificate::where(
             'verification_token',
@@ -173,6 +219,9 @@ class WarishCertificateController extends Controller
         );
     }
 
+    /**
+     * Validation.
+     */
     private function validateCertificate(Request $request): array
     {
         return $request->validate([
@@ -206,23 +255,30 @@ class WarishCertificateController extends Controller
 
             // Location
             'division_code' => [
-                'required', 'integer',
-                Rule::exists('divisions', 'id')
+                'required',
+                'integer',
+                Rule::exists('divisions', 'id'),
             ],
+
             'district_code' => [
-                'required', 'integer',
+                'required',
+                'integer',
                 Rule::exists('districts', 'id')
-                    ->where('division_id', $request->input('division_code'))
+                    ->where('division_id', $request->input('division_code')),
             ],
+
             'upazila_code' => [
-                'required', 'integer',
+                'required',
+                'integer',
                 Rule::exists('upazilas', 'id')
-                    ->where('district_id', $request->input('district_code'))
+                    ->where('district_id', $request->input('district_code')),
             ],
+
             'union_code' => [
-                'required', 'integer',
+                'required',
+                'integer',
                 Rule::exists('unions', 'id')
-                    ->where('upazila_id', $request->input('upazila_code'))
+                    ->where('upazila_id', $request->input('upazila_code')),
             ],
 
             'ward' => ['nullable', 'string', 'max:50'],
@@ -247,7 +303,7 @@ class WarishCertificateController extends Controller
             'heirs.*.marital_status' => ['nullable', 'string', 'max:50'],
             'heirs.*.living_status' => [
                 'required',
-                Rule::in(['Living', 'Deceased'])
+                Rule::in(['Living', 'Deceased']),
             ],
 
             'certificate_fee' => ['nullable', 'numeric', 'min:0'],
@@ -255,26 +311,34 @@ class WarishCertificateController extends Controller
         ]);
     }
 
+    /**
+     * Form location data.
+     */
     private function getLocations($certificate = null): array
     {
-        $divisions = DB::table('divisions')->orderBy('name')->get();
+        $divisions = DB::table('divisions')
+            ->orderBy('name')
+            ->get();
 
         $districts = $certificate
             ? DB::table('districts')
                 ->where('division_id', $certificate->division_code)
-                ->orderBy('name')->get()
+                ->orderBy('name')
+                ->get()
             : collect();
 
         $upazilas = $certificate
             ? DB::table('upazilas')
                 ->where('district_id', $certificate->district_code)
-                ->orderBy('name')->get()
+                ->orderBy('name')
+                ->get()
             : collect();
 
         $unions = $certificate
             ? DB::table('unions')
                 ->where('upazila_id', $certificate->upazila_code)
-                ->orderBy('name')->get()
+                ->orderBy('name')
+                ->get()
             : collect();
 
         $wards = DB::table('wards')
@@ -290,21 +354,28 @@ class WarishCertificateController extends Controller
         );
     }
 
+    /**
+     * Certificate location data.
+     */
     private function certificateLocations(
         WarishCertificate $certificate
     ): array {
         return [
             'division' => DB::table('divisions')
-                ->where('id', $certificate->division_code)->first(),
+                ->where('id', $certificate->division_code)
+                ->first(),
 
             'district' => DB::table('districts')
-                ->where('id', $certificate->district_code)->first(),
+                ->where('id', $certificate->district_code)
+                ->first(),
 
             'upazila' => DB::table('upazilas')
-                ->where('id', $certificate->upazila_code)->first(),
+                ->where('id', $certificate->upazila_code)
+                ->first(),
 
             'union' => DB::table('unions')
-                ->where('id', $certificate->union_code)->first(),
+                ->where('id', $certificate->union_code)
+                ->first(),
         ];
     }
 }
